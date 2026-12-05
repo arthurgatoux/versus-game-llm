@@ -9,6 +9,7 @@
   let focusKey = null; // lien de replay à retrouver
   let seenBubbles = null;
   let flights = [];
+  const reading = new Map(); // panneau de discussion remonté -> position de lecture
 
   const cells = (board) => [...board.querySelectorAll("[role=gridcell]")];
   const choices = () => [...document.querySelectorAll(".moves [data-from]")];
@@ -35,8 +36,11 @@
     if (current) history.scrollTop = current.parentElement.offsetTop - history.offsetTop - history.clientHeight / 2;
   }
 
+  const panelKey = (panel) => (panel.classList.contains("panel-chat") ? "chat" : "thoughts");
+
+  // Suit le dernier message, sauf si le lecteur est remonté : il garde alors sa place.
   function scrollChat() {
-    for (const panel of document.querySelectorAll(".panel")) panel.scrollTop = panel.scrollHeight;
+    for (const panel of document.querySelectorAll(".panel")) panel.scrollTop = reading.get(panelKey(panel)) ?? panel.scrollHeight;
   }
 
   // Les messages nouveaux montent doucement à leur place.
@@ -225,6 +229,14 @@
     scrollChat();
     welcomeBubbles();
   });
+
+  // « scroll » ne remonte pas dans le DOM : écoute en phase de capture.
+  document.addEventListener("scroll", (event) => {
+    const panel = event.target;
+    if (!panel.classList?.contains("panel")) return;
+    if (panel.scrollHeight - panel.scrollTop - panel.clientHeight < 24) reading.delete(panelKey(panel));
+    else reading.set(panelKey(panel), panel.scrollTop);
+  }, true);
 
   document.addEventListener("change", (event) => event.target.name === "tab" && scrollChat());
 
