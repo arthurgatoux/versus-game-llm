@@ -15,8 +15,8 @@
 - Un modèle à raisonnement long peut épuiser `max_tokens` (8000) : réponse vide, comptée
   comme essai raté.
 - Limite de 4 parties simultanées non atomique.
-- Un coup cliqué juste après un rafraîchissement part sans htmx (sans effet visible), et un
-  coup refusé (double envoi, plateau périmé) peut afficher une page d'erreur en texte brut.
+- Un coup refusé (double envoi, plateau périmé) ne donne aucun retour à l'écran ; cliqué
+  juste après un rafraîchissement, il part sans htmx et ouvre la page d'erreur.
 - Plateau toujours vu côté blancs.
 - Replay : le chat n'est pas rafraîchi en direct sur une page `?ply=`.
 
