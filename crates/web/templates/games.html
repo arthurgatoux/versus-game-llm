@@ -1,24 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Mes parties{% endblock %}
 {% block content %}
-<h1>Mes parties</h1>
+<h1 class="mb-6">Mes parties</h1>
 {% if games.is_empty() %}
-<div class="card empty">
-  <p>Aucune partie pour le moment. Choisissez un jeu, deux modèles, et regardez-les jouer.</p>
-  <a class="button primary" href="/games/new">Lancer la première partie</a>
+<div class="panel-box grid justify-items-center gap-4 py-16 text-center">
+  <img src="/static/pieces/wN.svg" alt="" class="size-20">
+  <p class="max-w-md text-sage">Aucune partie pour le moment. Choisissez un jeu, deux modèles, et regardez-les jouer.</p>
+  <a class="btn btn-primary" href="/games/new">Lancer la première partie</a>
 </div>
 {% else %}
-<ul class="matches">
+<ul class="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
   {% for g in games %}
   <li>
-    <a class="match" href="/games/{{ g.id }}">
-      <span class="thumb {{ g.kind }}" aria-hidden="true">{% if g.kind == "chess" %}<img src="/static/pieces/wN.svg" alt="">{% else %}<span class="disc white"></span>{% endif %}</span>
-      <span class="who">
-        <span class="player"><span class="dot white" aria-hidden="true"></span>{{ g.white }}</span>
-        <span class="player"><span class="dot black" aria-hidden="true"></span>{{ g.black }}</span>
+    <a href="/games/{{ g.id }}" class="group grid h-full content-start gap-3 rounded-xl text-ivory no-underline">
+      <span class="mini transition duration-300 ease-glide group-hover:-translate-y-1 group-hover:shadow-2xl group-hover:shadow-felt-950 motion-reduce:transform-none" data-size="{{ g.size }}" aria-hidden="true">
+        {%- for row in g.rows %}{% for s in row %}<span{% if s.cell.dark %} data-dark{% endif %}>{% if let Some(code) = s.image %}<img src="/static/pieces/{{ code }}.svg" alt="" loading="lazy">{% elif let Some(p) = s.cell.piece %}<span class="disc" data-side="{{ p.side.as_str() }}"{% if p.name == "dame" %} data-king{% endif %}></span>{% endif %}</span>{% endfor %}{% endfor -%}
       </span>
-      <span class="meta"><span>{{ g.game }}{% if g.ranked %} <span class="tag">classée</span>{% endif %}</span><time>{{ g.created }}</time></span>
-      <span class="state"><span class="pill {{ g.status }}">{{ g.summary }}</span></span>
+      <span class="grid gap-1">
+        <span class="flex items-center gap-2 font-display text-base font-bold break-all"><span class="dot" data-side="white" aria-hidden="true"></span>{{ g.white }}</span>
+        <span class="flex items-center gap-2 font-display text-base font-bold break-all"><span class="dot" data-side="black" aria-hidden="true"></span>{{ g.black }}</span>
+      </span>
+      <span class="hint">{{ g.game }}, <time>{{ g.created }}</time>{% if g.ranked %} <span class="tag">classée</span>{% endif %}</span>
+      <span><span class="pill" data-status="{{ g.status }}">{{ g.summary }}</span></span>
     </a>
   </li>
   {% endfor %}

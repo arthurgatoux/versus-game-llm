@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::convert::Infallible;
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
@@ -106,9 +107,10 @@ async fn attempts(state: &AppState, id: Uuid) -> Result<Vec<AttemptRow>> {
 }
 
 struct ListItem {
+    size: usize,
+    rows: Vec<Vec<Square>>,
     id: Uuid,
     game: &'static str,
-    kind: &'static str,
     white: String,
     black: String,
     status: String,
@@ -126,19 +128,34 @@ struct ListPage {
 
 pub async fn index(State(state): State<AppState>, user: User) -> Result<Html<String>> {
     let sql = sqlx::AssertSqlSafe(format!(
-        "{COLUMNS} where user_id = $1 order by created_at desc limit 100"
+        "{COLUMNS} where user_id = $1 order by created_at desc limit 60"
     ));
     let rows: Vec<GameRow> = sqlx::query_as(sql)
         .bind(user.id)
         .fetch_all(&state.db)
         .await?;
+    // Coups des parties listées, pour dessiner leur dernière position.
+    let ids: Vec<Uuid> = rows.iter().map(|g| g.id).collect();
+    let played: Vec<(Uuid, Vec<String>)> = sqlx::query_as(
+        "select game_id, array_agg(mv order by seq) from attempts \
+         where game_id = any($1) and mv is not null group by game_id",
+    )
+    .bind(&ids)
+    .fetch_all(&state.db)
+    .await?;
+    let mut played: HashMap<Uuid, Vec<String>> = played.into_iter().collect();
     let games = rows
         .into_iter()
         .map(|g| {
+            let kind = g.game_kind()?;
+            let mut moves = g.opening_moves.clone();
+            moves.extend(played.remove(&g.id).unwrap_or_default());
+            let board = kind.replay(&moves)?.board();
             Ok(ListItem {
+                size: board.size,
+                rows: squares(kind, board, None),
                 id: g.id,
                 game: g.game_kind()?.label(),
-                kind: g.game_kind()?.id(),
                 white: g.name(Side::White).into(),
                 black: g.name(Side::Black).into(),
                 status: g.status.clone(),
@@ -344,6 +361,8 @@ struct Square {
 }
 
 struct Plate {
+    /// Initiale du modèle, sans le fournisseur.
+    initial: String,
     side: &'static str,
     label: &'static str,
     name: String,
@@ -358,7 +377,6 @@ struct Plate {
 struct View {
     id: Uuid,
     csrf: String,
-    kind: &'static str,
     title: &'static str,
     white: String,
     black: String,
@@ -367,6 +385,8 @@ struct View {
     status: String,
     summary: String,
     announce: String,
+    /// Dernier coup affiché, pour l'animer.
+    last: String,
     running: bool,
     live: bool,
     ply: usize,
@@ -487,7 +507,9 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
     let plate = |side: Side| {
         let own = || rows.iter().filter(|a| a.side == side.as_str());
         let active = row.running() && live && turn == side;
+        let model = row.name(side).rsplit('/').next().unwrap_or("");
         Plate {
+            initial: model.chars().take(1).collect(),
             side: side.as_str(),
             label: side.label(),
             name: row.name(side).into(),
@@ -501,9 +523,9 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
         }
     };
     let plates = [plate(Side::Black), plate(Side::White)];
-    let last = ply.checked_sub(1).map(|i| moves[i].as_str());
+    let last = ply.checked_sub(1).map(|i| &moves[i]);
     let size = board.size;
-    let grid = squares(kind, board, last);
+    let grid = squares(kind, board, last.map(String::as_str));
     let author = |side: &str| {
         let side = if side == "white" {
             Side::White
@@ -541,7 +563,6 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
     Ok(View {
         id,
         csrf: user.csrf.clone(),
-        kind: kind.id(),
         title: kind.label(),
         white: row.name(Side::White).into(),
         black: row.name(Side::Black).into(),
@@ -550,6 +571,7 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
         status: row.status.clone(),
         summary: row.summary(),
         announce,
+        last: last.cloned().unwrap_or_default(),
         running,
         live,
         ply,

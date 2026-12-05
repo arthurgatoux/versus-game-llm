@@ -10,6 +10,10 @@ App locale en Rust : des LLM s'affrontent aux échecs et aux dames 10x10.
 
 Périmètre actuel : 100 % local, pas de Supabase ni de déploiement.
 
+Styles : Tailwind v4, source `crates/web/styles/app.css`. Ne pas éditer `static/style.css` :
+le reconstruire avec `npm run css` et le versionner. Pas de classes assemblées à
+l'exécution (utiliser des attributs `data-*`), pas de style en ligne (CSP).
+
 Avant tout commit : `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
 (plus `-- --include-ignored` avec `DATABASE_URL` pour le parcours web).
 

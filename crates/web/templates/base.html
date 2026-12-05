@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d241d">
   <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
   <title>{% block title %}Versus{% endblock %} · Versus Game LLM</title>
   <link rel="icon" type="image/svg+xml" href="/static/pieces/wN.svg">
@@ -12,22 +13,25 @@
   <script src="/static/board.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#main">Aller au contenu</a>
-  <header class="top">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Versus</a>
-    {% if let Some(email) = l.email %}
-    <nav aria-label="Principale">
-      <a href="/">Parties</a>
-      <a href="/leaderboard">Classement</a>
-      <a href="/settings">Clé OpenRouter</a>
-    </nav>
-    <a class="button primary" href="/games/new">Nouvelle partie</a>
-    <form method="post" action="/logout">
-      <input type="hidden" name="csrf" value="{{ l.csrf }}">
-      <button class="quiet" title="{{ email }}">Déconnexion</button>
-    </form>
-    {% endif %}
+  <a href="#main" class="btn btn-primary sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50">Aller au contenu</a>
+  <header class="border-b border-felt-600/60 bg-felt-950">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-8">
+      <a href="/" class="flex items-center gap-2.5 font-display text-xl font-extrabold text-ivory no-underline">
+        <img src="/static/pieces/wN.svg" alt="" class="size-8 rounded-lg bg-brass p-0.5">Versus</a>
+      {% if let Some(email) = l.email %}
+      <nav aria-label="Principale" class="mr-auto flex flex-wrap gap-1">
+        <a class="nav-link" href="/">Parties</a>
+        <a class="nav-link" href="/leaderboard">Classement</a>
+        <a class="nav-link" href="/settings">Clé OpenRouter</a>
+      </nav>
+      <a class="btn btn-primary btn-small" href="/games/new">Nouvelle partie</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf" value="{{ l.csrf }}">
+        <button class="btn btn-ghost btn-small" title="{{ email }}">Déconnexion</button>
+      </form>
+      {% endif %}
+    </div>
   </header>
-  <main id="main">{% block content %}{% endblock %}</main>
+  <main id="main" class="mx-auto max-w-7xl px-4 pt-6 pb-20 sm:px-8">{% block content %}{% endblock %}</main>
 </body>
 </html>

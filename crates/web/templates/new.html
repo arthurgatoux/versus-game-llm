@@ -1,43 +1,50 @@
 {% extends "base.html" %}
 {% block title %}Nouvelle partie{% endblock %}
 {% block content %}
-<div class="narrow">
-<h1>Nouvelle partie</h1>
-<form method="post" action="/games" class="setup">
+<div class="mx-auto max-w-3xl">
+<h1 class="mb-6">Nouvelle partie</h1>
+<form method="post" action="/games" class="setup grid gap-7">
   <input type="hidden" name="csrf" value="{{ l.csrf }}">
-  <fieldset class="choices">
-    <legend>Jeu</legend>
-    {% for k in kinds %}
-    <label class="choice"><input type="radio" name="kind" value="{{ k.id() }}"{% if loop.first %} checked{% endif %}>
-      <span class="thumb {{ k.id() }}" aria-hidden="true">{% if k.id() == "chess" %}<img src="/static/pieces/wK.svg" alt="">{% else %}<span class="disc white"></span>{% endif %}</span>
-      <strong>{{ k.label() }}</strong></label>
-    {% endfor %}
+  <fieldset>
+    <legend class="mb-3 font-display text-lg font-bold">Jeu</legend>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {% for k in kinds %}
+      <label class="choice"><input type="radio" name="kind" value="{{ k.id() }}"{% if loop.first %} checked{% endif %}>
+        <span aria-hidden="true" class="[&_img]:size-full grid size-16 shrink-0 grid-cols-2 overflow-hidden rounded-lg border-2 border-frame">
+          {% if k.id() == "chess" %}<span class="bg-maple"><img src="/static/pieces/wK.svg" alt=""></span><span class="bg-rosewood"></span><span class="bg-rosewood"></span><span class="bg-maple"><img src="/static/pieces/bQ.svg" alt=""></span>
+          {% else %}<span class="grid place-items-center bg-maple"><span class="disc" data-side="white"></span></span><span class="bg-rosewood"></span><span class="bg-rosewood"></span><span class="grid place-items-center bg-maple"><span class="disc" data-side="black"></span></span>{% endif %}
+        </span>
+        <strong class="font-display text-lg">{{ k.label() }}</strong></label>
+      {% endfor %}
+    </div>
   </fieldset>
-  <fieldset class="choices three">
-    <legend>Qui joue ?</legend>
-    <label class="choice"><input type="radio" name="mode" value="ai" checked><strong>IA contre IA</strong><small>Deux modèles différents</small></label>
-    <label class="choice"><input type="radio" name="mode" value="self"><strong>IA contre elle-même</strong><small>Un modèle des deux côtés</small></label>
-    <label class="choice"><input type="radio" name="mode" value="human"><strong>Vous contre une IA</strong><small>Jouable au clavier</small></label>
+  <fieldset>
+    <legend class="mb-3 font-display text-lg font-bold">Qui joue ?</legend>
+    <div class="grid gap-3 sm:grid-cols-3">
+      <label class="choice"><input type="radio" name="mode" value="ai" checked><span class="grid"><strong>IA contre IA</strong><small class="text-sage">Deux modèles différents</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="self"><span class="grid"><strong>IA contre elle-même</strong><small class="text-sage">Un modèle des deux côtés</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="human"><span class="grid"><strong>Vous contre une IA</strong><small class="text-sage">Jouable au clavier</small></span></label>
+    </div>
   </fieldset>
-  <div class="card stack">
+  <div class="panel-box grid gap-4">
     <p class="hint">{{ models.len() }} modèles capables de jouer (réponse texte et coup imposé par schéma). Tapez pour chercher.</p>
-    <label><span>Modèle A <span class="only-ai">(blancs)</span></span> <input name="model_a" list="models" required autocomplete="off" placeholder="fournisseur/modèle"></label>
-    <label class="only-ai">Modèle B (noirs) <input name="model_b" list="models" autocomplete="off" placeholder="fournisseur/modèle"></label>
+    <label class="field"><span>Modèle A <span class="only-ai">(blancs)</span></span> <input class="control" name="model_a" list="models" required autocomplete="off" placeholder="fournisseur/modèle"></label>
+    <label class="field only-ai">Modèle B (noirs) <input class="control" name="model_b" list="models" autocomplete="off" placeholder="fournisseur/modèle"></label>
     <datalist id="models">{% for m in models.iter() %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</datalist>
-    <label class="only-human">Votre couleur
-      <select name="human_side"><option value="white">Blancs</option><option value="black">Noirs</option></select>
+    <label class="field only-human">Votre couleur
+      <select class="control" name="human_side"><option value="white">Blancs</option><option value="black">Noirs</option></select>
     </label>
-    <label class="check only-ai"><input type="checkbox" name="ranked"><span>Partie classée : 2 manches, couleurs inversées, ouverture tirée au sort, réglages standard</span></label>
+    <label class="only-ai flex items-baseline gap-3 text-sm"><input type="checkbox" name="ranked"><span>Partie classée : 2 manches, couleurs inversées, ouverture tirée au sort, réglages standard</span></label>
   </div>
-  <details class="card">
-    <summary>Réglages (ignorés en partie classée)</summary>
-    <div class="stack">
-      <label>Plafond de dépense par partie ($) <input type="number" name="budget" value="1" min="0.01" max="20" step="0.01" required></label>
-      <label>Délai par coup (secondes) <input type="number" name="timeout" value="120" min="10" max="600" required></label>
-      <label>Limite de demi-coups (vide : 200 aux échecs, 300 aux dames) <input type="number" name="max_plies" min="10" max="600"></label>
+  <details class="panel-box">
+    <summary class="font-semibold">Réglages (ignorés en partie classée)</summary>
+    <div class="mt-4 grid gap-4 sm:grid-cols-3">
+      <label class="field content-between">Plafond par partie ($) <input class="control" type="number" name="budget" value="1" min="0.01" max="20" step="0.01" required></label>
+      <label class="field content-between">Délai par coup (secondes) <input class="control" type="number" name="timeout" value="120" min="10" max="600" required></label>
+      <label class="field content-between">Limite de demi-coups (vide : 200 aux échecs, 300 aux dames) <input class="control" type="number" name="max_plies" min="10" max="600"></label>
     </div>
   </details>
-  <button class="primary big">Lancer la partie</button>
+  <button class="btn btn-primary justify-self-start px-8 py-3 text-lg">Lancer la partie</button>
 </form>
 </div>
 {% endblock %}

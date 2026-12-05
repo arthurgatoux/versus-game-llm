@@ -1,10 +1,10 @@
 <div class="panel panel-chat">
-  <h2 class="visually-hidden">Chat entre IA</h2>
+  <h2 class="sr-only">Chat entre IA</h2>
   {% if v.messages.is_empty() %}<p class="hint">Aucun message pour le moment.</p>{% endif %}
-  <ol class="bubbles">{% for m in v.messages %}<li class="{{ m.side }}"><small><b>{{ m.author }}</b> coup {{ m.ply }}</small><p>{{ m.text }}</p></li>{% endfor %}</ol>
+  <ol class="flex flex-col gap-3">{% for m in v.messages %}<li class="bubble" data-side="{{ m.side }}"><small class="text-sage"><b class="mr-1.5 text-ivory">{{ m.author }}</b>coup {{ m.ply }}</small><p>{{ m.text }}</p></li>{% endfor %}</ol>
 </div>
 <div class="panel panel-thoughts">
-  <h2 class="visually-hidden">Réflexion stratégique</h2>
+  <h2 class="sr-only">Réflexion stratégique</h2>
   {% if v.thoughts.is_empty() %}<p class="hint">Aucune réflexion reçue pour le moment.</p>{% endif %}
-  <ol class="bubbles">{% for m in v.thoughts %}<li class="{{ m.side }}"><small><b>{{ m.author }}</b> coup {{ m.ply }}</small><p>{{ m.text }}</p></li>{% endfor %}</ol>
+  <ol class="flex flex-col gap-3">{% for m in v.thoughts %}<li class="bubble" data-side="{{ m.side }}"><small class="text-sage"><b class="mr-1.5 text-ivory">{{ m.author }}</b>coup {{ m.ply }}</small><p>{{ m.text }}</p></li>{% endfor %}</ol>
 </div>

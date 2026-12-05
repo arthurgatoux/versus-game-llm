@@ -1,25 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Clé OpenRouter{% endblock %}
 {% block content %}
-<div class="narrow">
-<h1>Clé OpenRouter</h1>
-{% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<section class="card">
-  <p><span class="pill {% if has_key %}running{% else %}cancelled{% endif %}">{% if has_key %}Active{% else %}Manquante{% endif %}</span>
-  {% if has_key %}Une clé est enregistrée (chiffrée, jamais réaffichée).{% else %}Aucune clé enregistrée.{% endif %}</p>
-  <form method="post" action="/settings/key" class="stack">
+<div class="mx-auto grid max-w-xl gap-5">
+  <h1>Clé OpenRouter</h1>
+  {% if let Some(error) = error %}<p class="rounded-lg bg-coral/10 px-3 py-2 text-coral" role="alert">{{ error }}</p>{% endif %}
+  <section class="panel-box grid gap-5">
+    <p class="flex flex-wrap items-center gap-3"><span class="pill" data-status="{% if has_key %}running{% else %}cancelled{% endif %}">{% if has_key %}Active{% else %}Manquante{% endif %}</span>
+      <span>{% if has_key %}Une clé est enregistrée (chiffrée, jamais réaffichée).{% else %}Aucune clé enregistrée.{% endif %}</span></p>
+    <form method="post" action="/settings/key" class="grid gap-4">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <label class="field">{% if has_key %}Remplacer la clé{% else %}Clé{% endif %}
+        <input class="control" type="password" name="key" required maxlength="300" autocomplete="off" placeholder="sk-or-…">
+      </label>
+      <button class="btn btn-primary justify-self-start">Enregistrer la clé</button>
+    </form>
+  </section>
+  {% if has_key %}
+  <form method="post" action="/settings/key/delete">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <label>{% if has_key %}Remplacer la clé{% else %}Clé{% endif %}
-      <input type="password" name="key" required maxlength="300" autocomplete="off" placeholder="sk-or-…">
-    </label>
-    <button class="primary">Enregistrer la clé</button>
+    <button class="btn btn-danger btn-small">Supprimer la clé (arrête vos parties en cours)</button>
   </form>
-</section>
-{% if has_key %}
-<form method="post" action="/settings/key/delete">
-  <input type="hidden" name="csrf" value="{{ l.csrf }}">
-  <button class="danger">Supprimer la clé (arrête vos parties en cours)</button>
-</form>
-{% endif %}
+  {% endif %}
 </div>
 {% endblock %}

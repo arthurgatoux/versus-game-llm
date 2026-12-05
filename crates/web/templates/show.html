@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% block title %}{{ v.title }}{% endblock %}
 {% block content %}
-<div class="heading">
-  <h1>{{ v.title }}<span class="visually-hidden"> : {{ v.white }} (blancs) contre {{ v.black }} (noirs)</span></h1>
-  {% if v.ranked %}<span class="tag">classée</span>{% if let Some(twin) = v.twin %} <a href="/games/{{ twin }}">Autre manche de la paire</a>{% endif %}{% endif %}
+<div class="mb-3 flex flex-wrap items-center gap-3">
+  <h1 class="text-2xl sm:text-2xl">{{ v.title }}<span class="sr-only"> : {{ v.white }} (blancs) contre {{ v.black }} (noirs)</span></h1>
+  {% if v.ranked %}<span class="tag">classée</span>{% if let Some(twin) = v.twin %} <a class="text-sm underline" href="/games/{{ twin }}">Autre manche de la paire</a>{% endif %}{% endif %}
 </div>
-<p id="announce" class="visually-hidden" role="status" aria-live="polite"></p>
-<div class="game"{% if v.live && v.running %} hx-ext="sse" sse-connect="/games/{{ v.id }}/events" sse-close="done"{% endif %}>
-  <div id="board-live"{% if v.live && v.running %} hx-get="/games/{{ v.id }}/board" hx-trigger="sse:update"{% endif %}>
+<p id="announce" class="sr-only" role="status" aria-live="polite"></p>
+{# Le plateau et ses deux joueurs tiennent dans la hauteur de l'écran. #}
+<div class="grid items-start gap-x-8 lg:grid-cols-[minmax(0,clamp(24rem,100vh-21.5rem,44rem))_minmax(0,1fr)] lg:grid-rows-[auto_1fr]"{% if v.live && v.running %} hx-ext="sse" sse-connect="/games/{{ v.id }}/events" sse-close="done"{% endif %}>
+  <div id="board-live" class="contents"{% if v.live && v.running %} hx-get="/games/{{ v.id }}/board" hx-trigger="sse:update"{% endif %}>
     {% include "board.html" %}
   </div>
-  <section class="tabs card" aria-label="Discussion">
+  <section class="tabs panel-box min-w-0 lg:col-start-2" aria-label="Discussion">
     <input type="radio" name="tab" id="tab-chat" checked><label for="tab-chat">Chat entre IA</label>
     <input type="radio" name="tab" id="tab-thoughts"><label for="tab-thoughts">Réflexion stratégique</label>
     <div id="chat-live"{% if v.live && v.running %} hx-get="/games/{{ v.id }}/chat" hx-trigger="sse:update"{% endif %}>

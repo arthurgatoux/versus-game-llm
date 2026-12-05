@@ -31,6 +31,7 @@ pub async fn show(Path(file): Path<String>) -> Result<impl IntoResponse> {
         "bQ",
         "bK"
     )
+    .or((file == "crown.svg").then_some(include_str!("../static/pieces/crown.svg")))
     .ok_or(AppError::NotFound)?;
     let headers = [
         (header::CONTENT_TYPE, "image/svg+xml"),

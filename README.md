@@ -16,6 +16,19 @@ des crédits OpenRouter** (plafond par défaut : 1 $ par partie, 2 $ pour une pa
 
 Ne perdez pas `MASTER_KEY` : les clés enregistrées deviendraient illisibles.
 
+## Interface
+
+Tailwind CSS v4. La feuille compilée (`crates/web/static/style.css`) est versionnée : Node
+n'est nécessaire que pour la modifier. Après tout changement de gabarit, de `board.js` ou de
+`crates/web/styles/app.css` :
+
+```sh
+npm install && npm run css      # puis recompiler le serveur
+```
+
+Les pièces glissent à chaque nouveau coup et en replay (rafles, roque et prises compris) ;
+aucune animation si le système demande de les réduire.
+
 ## En terminal
 
 ```sh

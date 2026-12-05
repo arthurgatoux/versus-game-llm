@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "css": "tailwindcss -i crates/web/styles/app.css -o crates/web/static/style.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
