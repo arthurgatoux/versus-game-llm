@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "crates/web/templates/base.html"
+        ],
+        "createdAt": "2026-12-05T18:07:33.344Z",
+        "reason": "Claude: the only pulsing animation is .thinking in style.css, shown only while a model request is in flight (games.rs Plate.thinking) and disabled under prefers-reduced-motion; this file merely links that stylesheet"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "crates/web/templates/error.html"
+        ],
+        "createdAt": "2026-12-05T18:07:33.365Z",
+        "reason": "Claude: the only pulsing animation is .thinking in style.css, shown only while a model request is in flight (games.rs Plate.thinking) and disabled under prefers-reduced-motion; this file merely links that stylesheet"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "crates/web/static/style.css"
+        ],
+        "createdAt": "2026-12-05T18:44:31.647Z",
+        "reason": "Claude: false positive on minified compiled CSS; the only border-b-2 is the ruled line under the scoresheet h2 in templates/board.html, an element with no border radius. Templates and styles/app.css stay scanned"
+      }
+    ]
+  }
+}
