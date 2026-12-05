@@ -7,7 +7,7 @@ Version **100 % locale** : PostgreSQL sous Docker, comptes locaux.
 
 ```sh
 docker compose up -d --wait
-cp .env.example .env          # puis renseigner MASTER_KEY : openssl rand -base64 32
+# Si .env n'existe pas : cp .env.example .env, puis MASTER_KEY=$(openssl rand -base64 32)
 cargo run --release -p web    # http://127.0.0.1:3000
 ```
 
