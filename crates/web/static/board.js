@@ -88,6 +88,7 @@
     const stops = path.map((name) => spot(square(board, name), isDisc));
     const end = stops.at(-1);
     const copy = ghost(node, end);
+    copy.style.zIndex = "51"; // au-dessus des pièces qu'elle enjambe
     if (arrival) arrival.style.visibility = "hidden";
     const frames = stops.map((s) => ({ transform: `translate(${s.left - end.left}px, ${s.top - end.top}px)` }));
     // Léger soulèvement à mi-course d'un trajet simple.
