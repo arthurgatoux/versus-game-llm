@@ -97,7 +97,8 @@ macro_rules! asset {
             (
                 [
                     (header::CONTENT_TYPE, $mime),
-                    (header::CACHE_CONTROL, "max-age=3600"),
+                    // Sinon le navigateur garde l'ancien script après une mise à jour.
+                    (header::CACHE_CONTROL, "no-cache"),
                 ],
                 include_str!(concat!("../static/", $file)),
             )

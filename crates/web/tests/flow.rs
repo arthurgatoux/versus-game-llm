@@ -167,6 +167,12 @@ async fn full_flow(db: PgPool) {
     let base = serve(web::app(state)).await;
     let alice = Browser::register(&base, "alice@example.test").await;
 
+    // Un script gardé en cache survivrait à une mise à jour.
+    let script = reqwest::get(format!("{base}/static/board.js?v=2"))
+        .await
+        .unwrap();
+    assert_eq!(script.headers()["cache-control"], "no-cache");
+
     // CSRF : un POST sans le bon jeton est refusé.
     let url = format!("{base}/settings/key");
     let forged = alice

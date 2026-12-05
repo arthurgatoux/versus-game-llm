@@ -43,14 +43,14 @@
     for (const panel of document.querySelectorAll(".panel")) panel.scrollTop = reading.get(panelKey(panel)) ?? panel.scrollHeight;
   }
 
-  // Les messages nouveaux montent doucement à leur place.
+  // Apparition douce, sans déborder vers le bas : cela fausserait la détection du suivi.
   function welcomeBubbles() {
     const bubbles = [...document.querySelectorAll(".bubble")];
     const keys = bubbles.map((b) => b.closest(".panel").className + b.textContent);
     if (seenBubbles && !calm.matches) {
       bubbles.forEach((b, i) => {
         if (!seenBubbles.has(keys[i])) {
-          b.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: GLIDE });
+          b.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: GLIDE });
         }
       });
     }
@@ -234,7 +234,7 @@
   document.addEventListener("scroll", (event) => {
     const panel = event.target;
     if (!panel.classList?.contains("panel")) return;
-    if (panel.scrollHeight - panel.scrollTop - panel.clientHeight < 24) reading.delete(panelKey(panel));
+    if (panel.scrollHeight - panel.scrollTop - panel.clientHeight < 4) reading.delete(panelKey(panel));
     else reading.set(panelKey(panel), panel.scrollTop);
   }, true);
 
