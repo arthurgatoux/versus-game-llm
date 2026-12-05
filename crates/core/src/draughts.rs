@@ -262,6 +262,27 @@ impl Game for Draughts {
         Ok(())
     }
 
+    fn resolve(&self, input: &str) -> Option<String> {
+        let squares: Vec<&str> = input
+            .split(|c: char| !c.is_ascii_digit())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let legal = self.legal_moves();
+        let exact = legal
+            .iter()
+            .find(|m| m.split(['-', 'x']).eq(squares.iter().copied()));
+        if let Some(m) = exact {
+            return Some(m.clone());
+        }
+        // Départ et arrivée seuls, si une seule prise y correspond.
+        let [from, to] = squares[..] else { return None };
+        let mut matching = legal
+            .iter()
+            .filter(|m| GameKind::Draughts.endpoints(m) == (from, to));
+        let found = matching.next()?;
+        matching.next().is_none().then(|| found.clone())
+    }
+
     fn outcome(&self) -> Option<Outcome> {
         // La défaite par blocage prime sur les nulles (exception des art. 6.3 et 6.4).
         if self.moves().is_empty() {

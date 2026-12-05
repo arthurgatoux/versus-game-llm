@@ -15,8 +15,15 @@ pub struct Message {
 pub struct ChatRequest {
     pub model: String,
     pub messages: Vec<Message>,
-    pub temperature: f32,
     pub max_tokens: u32,
+    pub response_format: Value,
+    pub provider: Provider,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct Provider {
+    /// Sans cela, un fournisseur peut ignorer silencieusement le schéma de réponse.
+    pub require_parameters: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -48,6 +55,39 @@ pub trait LlmClient: Send + Sync {
 pub struct Model {
     pub id: String,
     pub name: String,
+    #[serde(default)]
+    supported_parameters: Option<Vec<String>>,
+    #[serde(default)]
+    architecture: Option<Architecture>,
+    #[serde(default)]
+    endpoints: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct Architecture {
+    #[serde(default)]
+    output_modalities: Option<Vec<String>>,
+}
+
+impl Model {
+    /// Un modèle peut jouer s'il répond en texte, en direct, avec un schéma imposé.
+    /// Les routeurs et alias sont écartés : le modèle derrière change.
+    pub fn can_play(&self) -> bool {
+        let has = |list: &Option<Vec<String>>, wanted: &str| {
+            list.as_ref().is_some_and(|l| l.iter().any(|v| v == wanted))
+        };
+        let outputs = self
+            .architecture
+            .as_ref()
+            .and_then(|a| a.output_modalities.as_ref());
+        outputs.is_some_and(|o| o.len() == 1 && o[0] == "text")
+            && has(&self.supported_parameters, "structured_outputs")
+            && has(&self.supported_parameters, "max_tokens")
+            && (self.endpoints.is_none() || has(&self.endpoints, "/api/v1/chat/completions"))
+            && !self.id.ends_with(":batch")
+            && !self.id.starts_with("openrouter/")
+            && !self.id.starts_with('~')
+    }
 }
 
 /// Ne dérive volontairement pas `Debug` : contient la clé.
@@ -183,6 +223,26 @@ mod tests {
             (10, 3, 0.0012)
         );
         assert_eq!(c.reasoning.as_deref(), Some("r"));
+    }
+
+    #[test]
+    fn only_playable_models_are_kept() {
+        let model = |id: &str, params: &str, output: &str, endpoint: &str| -> Model {
+            serde_json::from_str(&format!(
+                r#"{{"id":"{id}","name":"n","supported_parameters":[{params}],
+                    "architecture":{{"output_modalities":[{output}]}},"endpoints":["{endpoint}"]}}"#
+            ))
+            .unwrap()
+        };
+        let ok = r#""structured_outputs","max_tokens""#;
+        let chat = "/api/v1/chat/completions";
+        assert!(model("a/b", ok, r#""text""#, chat).can_play());
+        assert!(!model("a/b", r#""max_tokens""#, r#""text""#, chat).can_play());
+        assert!(!model("a/b", ok, r#""text","image""#, chat).can_play());
+        assert!(!model("a/b:batch", ok, r#""text""#, "/api/v1/batches").can_play());
+        assert!(!model("openrouter/free", ok, r#""text""#, chat).can_play());
+        let bare: Model = serde_json::from_str(r#"{"id":"a","name":"n"}"#).unwrap();
+        assert!(!bare.can_play());
     }
 
     #[test]

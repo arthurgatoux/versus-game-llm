@@ -4,6 +4,7 @@ use askama::Template;
 use axum::extract::State;
 use axum::response::Html;
 use game_core::GameKind;
+use llm::protocol::PROMPT_VERSION;
 use uuid::Uuid;
 
 use crate::rating::{self, Match, Pair, Scores};
@@ -12,9 +13,10 @@ use crate::{AppState, Result};
 
 const PROVISIONAL_BELOW: usize = 20;
 
-/// Une paire ne compte que si ses deux parties sont terminées.
+/// Une paire ne compte que si ses deux parties sont terminées avec le prompt actuel.
 const COMPLETE_PAIRS: &str = "with complete as (select pair_id from games where ranked \
-     group by pair_id having count(*) = 2 and bool_and(status = 'finished'))";
+     and prompt_version = $1 group by pair_id \
+     having count(*) = 2 and bool_and(status = 'finished'))";
 
 #[derive(Default, Clone, Copy)]
 struct Side {
@@ -158,6 +160,7 @@ pub async fn show(State(state): State<AppState>, user: User) -> Result<Html<Stri
             "{COMPLETE_PAIRS} select pair_id, kind, white, black, winner from games \
              join complete using (pair_id) order by created_at, pair_id, id"
         )))
+        .bind(PROMPT_VERSION)
         .fetch_all(&state.db)
         .await?;
     let stats: Vec<(String, String, i64, i64, f64, f64)> =
@@ -169,6 +172,7 @@ pub async fn show(State(state): State<AppState>, user: User) -> Result<Html<Stri
              from games g join complete using (pair_id) join attempts a on a.game_id = g.id \
              group by 1, 2"
         )))
+        .bind(PROMPT_VERSION)
         .fetch_all(&state.db)
         .await?;
 

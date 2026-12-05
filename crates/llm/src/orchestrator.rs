@@ -6,7 +6,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 use crate::protocol::{self, truncate};
-use crate::{ChatRequest, LlmClient};
+use crate::{ChatRequest, LlmClient, Provider};
 
 pub const MAX_ATTEMPTS: u32 = 3;
 
@@ -15,7 +15,6 @@ pub struct Settings {
     pub move_timeout_secs: u64,
     pub max_plies: u32,
     pub budget_usd: f64,
-    pub temperature: f32,
     pub max_tokens: u32,
 }
 
@@ -26,7 +25,6 @@ impl Settings {
             move_timeout_secs: 120,
             max_plies,
             budget_usd: 1.0,
-            temperature: 0.2,
             max_tokens: 8000,
         }
     }
@@ -201,8 +199,11 @@ impl<C: LlmClient> Match<'_, C> {
             let request = ChatRequest {
                 model: model.to_owned(),
                 messages: protocol::messages(game, &self.chat, last_error.as_deref()),
-                temperature: self.settings.temperature,
                 max_tokens: self.settings.max_tokens,
+                response_format: protocol::response_format(&game.legal_moves()),
+                provider: Provider {
+                    require_parameters: true,
+                },
             };
             let limit = Duration::from_secs(self.settings.move_timeout_secs);
             let started = Instant::now();
@@ -227,17 +228,18 @@ impl<C: LlmClient> Match<'_, C> {
                         Err(e) => (Failure::Unreadable, truncate(&e, 200)),
                         Ok(reply) => {
                             attempt.thoughts = reply.thoughts.or(attempt.thoughts.take());
-                            match game.play(&reply.mv) {
-                                Err(_) => (
+                            let found = game.resolve(&reply.mv);
+                            match found.filter(|mv| game.play(mv).is_ok()) {
+                                None => (
                                     Failure::Illegal,
                                     format!("coup illégal : {}", truncate(&reply.mv, 40)),
                                 ),
-                                Ok(()) => {
+                                Some(played) => {
                                     if let Some(message) = &reply.message {
                                         self.chat.push((side, message.clone()));
                                     }
                                     attempt.message = reply.message;
-                                    attempt.mv = Some(reply.mv);
+                                    attempt.mv = Some(played);
                                     self.record(attempt).await;
                                     return Turn::Played;
                                 }
@@ -278,6 +280,7 @@ mod tests {
     struct Fake {
         steps: Mutex<VecDeque<Step>>,
         prompts: Mutex<Vec<String>>,
+        formats: Mutex<Vec<serde_json::Value>>,
     }
 
     impl LlmClient for Fake {
@@ -286,6 +289,11 @@ mod tests {
                 .lock()
                 .unwrap()
                 .push(request.messages[1].content.clone());
+            assert!(request.provider.require_parameters);
+            self.formats
+                .lock()
+                .unwrap()
+                .push(request.response_format.clone());
             let step = self.steps.lock().unwrap().pop_front();
             match step.expect("script épuisé") {
                 Step::Say(content) => Ok(Completion {
@@ -354,6 +362,34 @@ mod tests {
         assert_eq!(attempts.len(), 4);
         assert_eq!(attempts[0].thoughts.as_deref(), Some("plan"));
         assert!(prompts[1].contains("bonjour"));
+    }
+
+    #[tokio::test]
+    async fn schema_lists_exactly_the_legal_moves_and_san_is_accepted() {
+        let fake = Fake {
+            steps: Mutex::new(vec![mv("e4"), Step::ApiError].into()),
+            ..Fake::default()
+        };
+        let mut game = GameKind::Chess.new_game();
+        let legal = game.legal_moves();
+        let (tx, mut rx) = mpsc::channel(10);
+        let (_human_tx, mut human) = mpsc::channel(1);
+        let players = [Player::Llm("a".into()), Player::Llm("b".into())];
+        let stop = CancellationToken::new();
+        play(
+            &fake,
+            game.as_mut(),
+            &players,
+            &settings(),
+            &mut human,
+            stop,
+            tx,
+        )
+        .await;
+        assert_eq!(rx.recv().await.unwrap().mv.as_deref(), Some("e2e4"));
+        let formats = fake.formats.into_inner().unwrap();
+        let moves = &formats[0]["json_schema"]["schema"]["properties"]["move"]["enum"];
+        assert_eq!(*moves, serde_json::json!(legal));
     }
 
     #[tokio::test]

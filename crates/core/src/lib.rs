@@ -79,6 +79,9 @@ pub trait Game: Send {
     /// Coups légaux dans la notation du jeu ; vide si la partie est finie.
     fn legal_moves(&self) -> Vec<String>;
     fn play(&mut self, mv: &str) -> Result<(), GameError>;
+    /// Retrouve le coup légal désigné par une écriture approximative ; `None` si absent
+    /// ou ambigu.
+    fn resolve(&self, input: &str) -> Option<String>;
     fn outcome(&self) -> Option<Outcome>;
     /// Position courante sérialisée (FEN pour les échecs, FEN FMJD pour les dames).
     fn position(&self) -> String;
@@ -122,6 +125,18 @@ impl GameKind {
         }
     }
 
+    /// Cases de départ et d'arrivée d'un coup, dans la notation du jeu.
+    pub fn endpoints(self, mv: &str) -> (&str, &str) {
+        match self {
+            Self::Chess => (mv.get(0..2).unwrap_or(""), mv.get(2..4).unwrap_or("")),
+            Self::Draughts => {
+                let mut squares = mv.split(['-', 'x']);
+                let from = squares.next().unwrap_or("");
+                (from, squares.next_back().unwrap_or(from))
+            }
+        }
+    }
+
     pub fn replay<S: AsRef<str>>(self, moves: &[S]) -> Result<Box<dyn Game>, GameError> {
         let mut game = self.new_game();
         for mv in moves {
@@ -140,17 +155,18 @@ impl GameKind {
     pub fn rules(self) -> &'static str {
         match self {
             Self::Chess => {
-                "Échecs (règles FIDE). Coups en notation UCI : case de départ puis d'arrivée \
-                 (e2e4), roque noté par le déplacement du roi (e1g1), promotion suffixée (e7e8q). \
+                "Échecs (règles FIDE). Coups en notation UCI : case de départ puis case \
+                 d'arrivée, roque noté par le déplacement du roi, promotion suffixée par la \
+                 lettre de la pièce. \
                  Nulle par pat, triple répétition, règle des 50 coups ou matériel insuffisant."
             }
             Self::Draughts => {
                 "Dames internationales 10x10 (règles FMJD). Cases noires numérotées de 1 à 50 ; \
                  les noirs partent de 1-20, les blancs de 31-50 et commencent. Pions : avancent en \
                  diagonale, prennent en avant et en arrière. Dames volantes. La prise est \
-                 obligatoire et doit être majoritaire. Notation : 32-28 pour un déplacement, \
-                 28x19x10 pour une prise (toutes les cases d'arrêt). Perd celui qui ne peut plus \
-                 jouer."
+                 obligatoire et doit être majoritaire. Notation : cases séparées par « - » pour \
+                 un déplacement, par « x » pour une prise (toutes les cases d'arrêt). Perd celui \
+                 qui ne peut plus jouer."
             }
         }
     }
@@ -194,6 +210,35 @@ mod tests {
                 assert!(game.is_ok(), "{} #{i}: {:?}", kind.id(), game.err());
             }
         }
+    }
+
+    #[test]
+    fn loose_notation_is_resolved() {
+        let chess = GameKind::Chess.new_game();
+        for (input, expected) in [
+            ("e2e4", "e2e4"),
+            (" E2-E4 ", "e2e4"),
+            ("e4", "e2e4"),
+            ("Nf3", "g1f3"),
+            ("Cf3", ""),
+            ("e5", ""),
+            ("", ""),
+        ] {
+            let found = chess.resolve(input).unwrap_or_default();
+            assert_eq!(found, expected, "{input}");
+        }
+        let black = GameKind::Chess.replay(&["e2e4"]).unwrap();
+        assert_eq!(black.resolve("d5").as_deref(), Some("d7d5"));
+        let castle = Chess::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").unwrap();
+        assert_eq!(castle.resolve("O-O").as_deref(), Some("e1g1"));
+        assert_eq!(castle.resolve("0-0-0").as_deref(), Some("e1c1"));
+
+        let draughts = GameKind::Draughts.new_game();
+        assert_eq!(draughts.resolve("32 - 28").as_deref(), Some("32-28"));
+        assert_eq!(draughts.resolve("32x28").as_deref(), Some("32-28"));
+        assert_eq!(draughts.resolve("32-1"), None);
+        let rafle = Draughts::from_fen("W:W28:B23,13,1").unwrap();
+        assert_eq!(rafle.resolve("28x8").as_deref(), Some("28x19x8"));
     }
 
     #[test]

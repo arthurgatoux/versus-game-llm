@@ -165,6 +165,7 @@ async fn models(state: &AppState, user: &User) -> Result<Arc<Vec<Model>>> {
         .models()
         .await
         .map_err(|e| AppError::BadRequest(format!("Liste des modèles indisponible. {e}")))?;
+    list.retain(Model::can_play);
     list.sort_by(|a, b| a.id.cmp(&b.id));
     let list = Arc::new(list);
     *state.models.lock().unwrap_or_else(PoisonError::into_inner) =
@@ -352,21 +353,6 @@ struct View {
     thoughts: Vec<ChatEntry>,
 }
 
-/// Cases de départ et d'arrivée d'un coup, dans les deux notations.
-fn endpoints(kind: GameKind, mv: &str) -> (String, String) {
-    match kind {
-        GameKind::Chess => (
-            mv.get(0..2).unwrap_or("").into(),
-            mv.get(2..4).unwrap_or("").into(),
-        ),
-        GameKind::Draughts => {
-            let mut squares = mv.split(['-', 'x']);
-            let from = squares.next().unwrap_or("");
-            (from.into(), squares.next_back().unwrap_or(from).into())
-        }
-    }
-}
-
 async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Result<View> {
     let row = load(state, user, id).await?;
     let kind = row.game_kind()?;
@@ -386,7 +372,8 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
         game.legal_moves()
             .into_iter()
             .map(|m| {
-                let (from, to) = endpoints(kind, &m);
+                let (from, to) = kind.endpoints(&m);
+                let (from, to) = (from.to_owned(), to.to_owned());
                 (m, from, to)
             })
             .collect()
@@ -597,17 +584,4 @@ pub async fn stop(
         live.stop.cancel();
     }
     Ok(Redirect::to(&format!("/games/{id}")))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn move_endpoints() {
-        let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
-        assert_eq!(endpoints(GameKind::Chess, "e7e8q"), pair("e7", "e8"));
-        assert_eq!(endpoints(GameKind::Draughts, "32-28"), pair("32", "28"));
-        assert_eq!(endpoints(GameKind::Draughts, "28x19x10"), pair("28", "10"));
-    }
 }

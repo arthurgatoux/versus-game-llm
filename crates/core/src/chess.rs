@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use shakmaty::fen::Fen;
+use shakmaty::san::SanPlus;
 use shakmaty::uci::UciMove;
 use shakmaty::zobrist::Zobrist64;
 use shakmaty::{CastlingMode, Color, EnPassantMode, File, Move, Position, Rank, Role, Square};
@@ -85,6 +86,25 @@ impl Game for Chess {
         self.history.push(mv.to_owned());
         self.remember();
         Ok(())
+    }
+
+    fn resolve(&self, input: &str) -> Option<String> {
+        let text = input.trim();
+        let compact: String = text
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .collect::<String>()
+            .to_ascii_lowercase();
+        let legal = self.legal_moves();
+        if legal.contains(&compact) {
+            return Some(compact);
+        }
+        // Notation algébrique (« Nf3 », « d5 », « O-O »), sensible à la casse.
+        let castled = text.replace('0', "O");
+        let san: SanPlus = castled.parse().ok()?;
+        let m = san.san.to_move(&self.pos).ok()?;
+        let uci = UciMove::from_standard(m).to_string();
+        legal.contains(&uci).then_some(uci)
     }
 
     fn outcome(&self) -> Option<Outcome> {

@@ -42,10 +42,13 @@ fn fake_openrouter() -> Router {
         .route(
             "/models",
             get(|| async {
-                Json(json!({"data": [
-                    {"id": "fake/good", "name": "Good"},
-                    {"id": "fake/bad", "name": "Bad"}
-                ]}))
+                let model = |id: &str| {
+                    json!({"id": id, "name": id,
+                        "supported_parameters": ["structured_outputs", "max_tokens"],
+                        "architecture": {"output_modalities": ["text"]}})
+                };
+                let mute = json!({"id": "fake/mute", "name": "no schema"});
+                Json(json!({"data": [model("fake/good"), model("fake/bad"), mute]}))
             }),
         )
         .route(
@@ -184,6 +187,13 @@ async fn full_flow(db: PgPool) {
         .await
         .unwrap();
     assert!(!sealed.windows(KEY.len()).any(|w| w == KEY.as_bytes()));
+
+    // Seuls les modèles capables de jouer sont proposés et acceptés.
+    let (_, form) = alice.page("/games/new").await;
+    assert!(form.contains("fake/good") && !form.contains("fake/mute"));
+    let mut mute = new_game("self", false);
+    mute[2] = ("model_a", "fake/mute");
+    assert_eq!(alice.post("/games", &mute).await.0, 400);
 
     // Paire classée : le modèle illisible perd les deux manches par forfait.
     let (status, body) = alice.post("/games", &new_game("ai", true)).await;
