@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle partie{% endblock %}
+{% block content %}
+<h1>Nouvelle partie</h1>
+<form method="post" action="/games" class="stack">
+  <input type="hidden" name="csrf" value="{{ l.csrf }}">
+  <label>Jeu
+    <select name="kind">{% for k in kinds %}<option value="{{ k.id() }}">{{ k.label() }}</option>{% endfor %}</select>
+  </label>
+  <label>Mode
+    <select name="mode">
+      <option value="ai">IA contre IA (modèles différents)</option>
+      <option value="self">IA contre elle-même (modèle A)</option>
+      <option value="human">Humain contre IA (modèle A)</option>
+    </select>
+  </label>
+  <label>Modèle A (blancs en IA contre IA) <input name="model_a" list="models" required autocomplete="off"></label>
+  <label>Modèle B (noirs, IA contre IA seulement) <input name="model_b" list="models" autocomplete="off"></label>
+  <datalist id="models">{% for m in models.iter() %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</datalist>
+  <label>Votre couleur (humain contre IA)
+    <select name="human_side"><option value="white">Blancs</option><option value="black">Noirs</option></select>
+  </label>
+  <label class="check"><input type="checkbox" name="ranked"> Partie classée : 2 manches, couleurs inversées, ouverture tirée au sort, paramètres standard (les champs ci-dessous sont ignorés)</label>
+  <fieldset>
+    <legend>Paramètres</legend>
+    <label>Plafond de dépense par partie ($) <input type="number" name="budget" value="1" min="0.01" max="20" step="0.01" required></label>
+    <label>Délai par coup (secondes) <input type="number" name="timeout" value="120" min="10" max="600" required></label>
+    <label>Limite de demi-coups (vide : 200 aux échecs, 300 aux dames) <input type="number" name="max_plies" min="10" max="600"></label>
+  </fieldset>
+  <button>Lancer</button>
+</form>
+{% endblock %}

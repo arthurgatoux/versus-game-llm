@@ -1,0 +1,52 @@
+:root { color-scheme: light dark; --bg: #fff; --fg: #1a1a1a; --line: #767676; --accent: #0b57d0; --danger: #a3101a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #14161a; --fg: #ececec; --line: #8a8f98; --accent: #9ec1ff; --danger: #ff9a9f; } }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
+header form { margin-left: auto; }
+nav a { margin-right: .75rem; }
+a { color: var(--accent); }
+main { padding: 1rem; max-width: 75rem; margin: auto; }
+h1 { font-size: 1.4rem; overflow-wrap: anywhere; }
+button, input, select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: .3rem; padding: .35rem .6rem; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.stack { display: grid; gap: .75rem; max-width: 32rem; margin-bottom: 1rem; }
+.stack label { display: grid; gap: .25rem; }
+.stack label.check { display: flex; gap: .5rem; align-items: start; }
+fieldset { border: 1px solid var(--line); border-radius: .3rem; display: grid; gap: .5rem; }
+.error, .danger { color: var(--danger); }
+.tag { border: 1px solid var(--line); border-radius: 1rem; padding: 0 .5rem; font-size: .8rem; font-weight: normal; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid var(--line); padding: .4rem .6rem; text-align: left; }
+.scroll { overflow-x: auto; }
+.game { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 36rem) minmax(0, 1fr); }
+@media (max-width: 55rem) { .game { grid-template-columns: minmax(0, 1fr); } }
+.board { display: grid; width: 100%; max-width: 36rem; aspect-ratio: 1; border: 2px solid var(--line); container-type: inline-size; }
+.board.size-8 { grid-template-rows: repeat(8, minmax(0, 1fr)); }
+.board.size-10 { grid-template-rows: repeat(10, minmax(0, 1fr)); }
+.board [role=row] { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; min-height: 0; }
+.board button { position: relative; display: grid; place-items: center; border: 0; border-radius: 0; padding: 0; min-width: 0; min-height: 0; overflow: hidden; line-height: 1; }
+.board .light { background: #eeddbb; }
+.board .dark { background: #9c6f46; }
+.board button:focus-visible { outline: 4px solid #0033cc; outline-offset: -4px; box-shadow: inset 0 0 0 6px #fff; }
+.board button.selected { box-shadow: inset 0 0 0 4px #0033cc; }
+.board button.target { box-shadow: inset 0 0 0 4px #fff; }
+.size-8 .piece { font-size: 9cqw; }
+.size-10 .piece { font-size: 7cqw; }
+.piece.white { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 2px #000; }
+.piece.black { color: #000; text-shadow: 0 0 2px #fff; }
+.board small { position: absolute; left: 2px; top: 1px; font-size: 1.8cqw; color: #fff; background: #000a; padding: 0 2px; }
+.moves fieldset { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: 1rem; max-height: 12rem; overflow-y: auto; }
+.replay { display: flex; gap: .75rem; }
+.history { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .15rem 2rem; max-height: 14rem; overflow-y: auto; }
+.history [aria-current] { font-weight: bold; }
+.tabs > input { position: absolute; opacity: 0; }
+.tabs > label { display: inline-block; padding: .4rem .8rem; border-bottom: 3px solid transparent; cursor: pointer; }
+.tabs > input:checked + label { border-color: var(--accent); font-weight: bold; }
+.tabs > input:focus-visible + label { outline: 3px solid var(--accent); }
+.panel { display: none; max-height: 40rem; overflow-y: auto; }
+#tab-chat:checked ~ #chat-live .panel-chat, #tab-thoughts:checked ~ #chat-live .panel-thoughts { display: block; }
+.panel p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .2rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: .5rem; }

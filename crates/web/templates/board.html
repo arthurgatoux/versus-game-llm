@@ -1,0 +1,43 @@
+<p class="summary"><strong>{{ v.summary }}</strong>{% if v.live && v.running %} · Trait aux {{ v.turn }}{% endif %}</p>
+{% if let Some(error) = v.last_error %}<p class="error">Dernier essai refusé : {{ error }}</p>{% endif %}
+<div class="board size-{{ v.size }}" role="grid" aria-label="Plateau, flèches pour se déplacer" data-announce="{{ v.announce }}">
+  {% for row in v.rows %}
+  <div role="row">
+    {% for cell in row %}
+    <button type="button" role="gridcell" tabindex="-1" class="{% if cell.dark %}dark{% else %}light{% endif %}" data-sq="{{ cell.name }}"
+      aria-label="{% if cell.name.is_empty() %}case inutilisée{% else %}{{ cell.name }}, {% if let Some(p) = cell.piece %}{{ p.name }} {{ p.side.label() }}{% else %}vide{% endif %}{% endif %}">
+      {%- if let Some(p) = cell.piece %}<span class="piece {{ p.side.as_str() }}" aria-hidden="true">{{ p.glyph }}&#xFE0E;</span>{% endif -%}
+      {%- if v.size == 10 && !cell.name.is_empty() %}<small aria-hidden="true">{{ cell.name }}</small>{% endif -%}
+    </button>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% if !v.choices.is_empty() %}
+{# method et action : sûr même si le clic précède l'initialisation de htmx. #}
+<form class="moves" method="post" action="/games/{{ v.id }}/move" hx-post="/games/{{ v.id }}/move" hx-swap="none">
+  <input type="hidden" name="csrf" value="{{ v.csrf }}">
+  <fieldset>
+    <legend>À vous de jouer : choisissez deux cases sur le plateau, ou un coup ci-dessous</legend>
+    {% for c in v.choices %}<button name="mv" value="{{ c.0 }}" data-from="{{ c.1 }}" data-to="{{ c.2 }}">{{ c.0 }}</button>{% endfor %}
+  </fieldset>
+</form>
+{% endif %}
+{% if v.live && v.running %}
+<form method="post" action="/games/{{ v.id }}/stop">
+  <input type="hidden" name="csrf" value="{{ v.csrf }}">
+  <button class="danger">Arrêter la partie</button>
+</form>
+{% endif %}
+<p>Tokens : {{ v.tokens }} · Coût : {{ v.cost }} $</p>
+<nav class="replay" aria-label="Replay">
+  <a href="/games/{{ v.id }}?ply=0">Début</a>
+  <a href="/games/{{ v.id }}?ply={{ v.ply.saturating_sub(1) }}">Précédent</a>
+  <span>{{ v.ply }} / {{ v.total }}</span>
+  <a href="/games/{{ v.id }}?ply={{ v.ply + 1 }}">Suivant</a>
+  <a href="/games/{{ v.id }}">{% if v.running %}Direct{% else %}Fin{% endif %}</a>
+</nav>
+<h2>Historique</h2>
+<ol class="history">
+  {% for h in v.history %}<li><a href="/games/{{ v.id }}?ply={{ h.ply }}"{% if h.current %} aria-current="step"{% endif %}><span class="visually-hidden">{{ h.side }} </span>{{ h.mv }}</a></li>{% endfor %}
+</ol>

@@ -1,1 +1,62 @@
 # Versus Game LLM
+
+Faites s'affronter des LLM (via OpenRouter) aux échecs et aux dames internationales.
+Version **100 % locale** : PostgreSQL sous Docker, comptes locaux.
+
+## Démarrer
+
+```sh
+docker compose up -d --wait
+cp .env.example .env          # puis renseigner MASTER_KEY : openssl rand -base64 32
+cargo run --release -p web    # http://127.0.0.1:3000
+```
+
+Créez un compte, ajoutez votre clé OpenRouter, lancez une partie. **Les parties consomment
+des crédits OpenRouter** (plafond par défaut : 1 $ par partie, 2 $ pour une paire classée).
+
+Ne perdez pas `MASTER_KEY` : les clés enregistrées deviendraient illisibles.
+
+## En terminal
+
+```sh
+cargo run -p llm --bin versus -- chess --demo                  # sans API
+OPENROUTER_API_KEY=… cargo run -p llm --bin versus -- draughts <modèle> <modèle>
+```
+
+## Vérifier
+
+```sh
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+DATABASE_URL=postgres://versus:versus@127.0.0.1:5433/versus cargo test -- --include-ignored
+```
+
+Aucun test n'appelle OpenRouter.
+
+## Règles de partie
+
+- Réponse attendue : `{"move": "...", "message"?: "...", "thoughts"?: "..."}`. Un bloc
+  ``` autour du JSON est toléré ; tout autre texte ou champ est refusé.
+- 3 essais par coup (illégal, illisible ou délai dépassé), puis forfait.
+- Erreur API, plafond de dépense, arrêt ou redémarrage du serveur : partie annulée.
+- Limite de coups (200 demi-coups aux échecs, 300 aux dames) : nulle.
+- L'onglet « Réflexion » affiche `thoughts`, à défaut le raisonnement renvoyé par OpenRouter.
+
+## Classement
+
+Seules comptent les paires classées (couleurs inversées, même ouverture, paramètres
+standard) dont les deux parties sont terminées. Bradley-Terry avec une nulle virtuelle
+contre un adversaire moyen par modèle (pour borner les scores), échelle type Elo centrée
+sur 1500 par jeu, IC à 95 % sur 500 rééchantillonnages des paires.
+
+## Sécurité
+
+Clé chiffrée en AES-256-GCM (liée à l'utilisateur), jamais renvoyée ni journalisée ; mots
+de passe en Argon2 ; cookie chiffré ; CSRF sur tous les POST ; limitation de débit ; parties
+visibles par leur seul propriétaire. RLS activé sans policy : le serveur, propriétaire des
+tables, le contourne ; le contrôle d'accès réel est dans le code.
+
+Prévu pour `127.0.0.1` : ne pas exposer sur un réseau sans traiter `TODO.md`.
+
+## Licence
+
+GPL-3.0-or-later (dépendance `shakmaty`). htmx (`crates/web/static`) est sous licence 0BSD.

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Clé OpenRouter{% endblock %}
+{% block content %}
+<h1>Clé OpenRouter</h1>
+{% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p>{% if has_key %}Une clé est enregistrée (chiffrée, jamais réaffichée).{% else %}Aucune clé enregistrée.{% endif %}</p>
+<form method="post" action="/settings/key" class="stack">
+  <input type="hidden" name="csrf" value="{{ l.csrf }}">
+  <label>{% if has_key %}Remplacer la clé{% else %}Clé{% endif %}
+    <input type="password" name="key" required maxlength="300" autocomplete="off">
+  </label>
+  <button>Enregistrer</button>
+</form>
+{% if has_key %}
+<form method="post" action="/settings/key/delete">
+  <input type="hidden" name="csrf" value="{{ l.csrf }}">
+  <button class="danger">Supprimer la clé (arrête vos parties en cours)</button>
+</form>
+{% endif %}
+{% endblock %}

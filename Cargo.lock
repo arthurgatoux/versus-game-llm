@@ -2763,6 +2763,7 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -3156,6 +3157,7 @@ dependencies = [
  "axum-extra",
  "base64 0.23.1",
  "dotenvy",
+ "form_urlencoded",
  "futures-util",
  "game-core",
  "llm",

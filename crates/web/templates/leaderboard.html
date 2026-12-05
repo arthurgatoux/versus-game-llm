@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Classement{% endblock %}
+{% block content %}
+<h1>Classement</h1>
+<p>Bradley-Terry (échelle type Elo, moyenne 1500 par jeu), calculé sur les paires classées complètes. IC à 95 % par bootstrap sur les paires. « Provisoire » : moins de 20 parties dans un jeu. Global : moyenne des jeux, pour les modèles classés partout.</p>
+{% for t in tables %}
+<h2>{{ t.title }}</h2>
+{% if t.rows.is_empty() %}<p>Aucun modèle classé.</p>{% else %}
+<div class="scroll"><table>
+  <thead><tr><th scope="col">Modèle</th><th scope="col">Score</th><th scope="col">IC 95 %</th><th scope="col">Parties</th><th scope="col">Coups illégaux ou illisibles</th><th scope="col">Latence moyenne</th><th scope="col">Coût moyen par partie</th></tr></thead>
+  <tbody>{% for r in t.rows %}
+    <tr><th scope="row">{{ r.model }}{% if r.provisional %} <span class="tag">provisoire</span>{% endif %}</th><td>{{ r.score.round() }}</td><td>{{ r.interval }}</td><td>{{ r.games }}</td><td>{{ r.illegal }}</td><td>{{ r.latency }}</td><td>{{ r.cost }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endfor %}
+<h2>Humain contre IA (hors classement)</h2>
+{% if human.is_empty() %}<p>Aucune partie.</p>{% else %}
+<table><thead><tr><th scope="col">Jeu</th><th scope="col">Modèle</th><th scope="col">Victoires IA</th><th scope="col">Nulles</th><th scope="col">Victoires humaines</th></tr></thead>
+<tbody>{% for r in human %}<tr><td>{{ r.game }}</td><th scope="row">{{ r.model }}</th>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% endif %}
+<h2>IA contre elle-même (hors classement)</h2>
+{% if own.is_empty() %}<p>Aucune partie.</p>{% else %}
+<table><thead><tr><th scope="col">Jeu</th><th scope="col">Modèle</th><th scope="col">Victoires blanches</th><th scope="col">Nulles</th><th scope="col">Victoires noires</th></tr></thead>
+<tbody>{% for r in own %}<tr><td>{{ r.game }}</td><th scope="row">{{ r.model }}</th>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% endif %}
+{% endblock %}

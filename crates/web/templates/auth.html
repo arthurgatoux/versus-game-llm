@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{% if register %}Inscription{% else %}Connexion{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if register %}Inscription{% else %}Connexion{% endif %}</h1>
+{% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf" value="{{ l.csrf }}">
+  <label>E-mail <input type="email" name="email" required autocomplete="email"></label>
+  <label>Mot de passe {% if register %}(10 caractères minimum){% endif %}
+    <input type="password" name="password" required maxlength="200"
+      {% if register %}minlength="10" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
+  </label>
+  <button>{% if register %}Créer le compte{% else %}Se connecter{% endif %}</button>
+</form>
+<p>{% if register %}<a href="/login">J'ai déjà un compte</a>{% else %}<a href="/register">Créer un compte</a>{% endif %}</p>
+{% endblock %}

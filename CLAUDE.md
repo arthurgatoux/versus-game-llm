@@ -1,0 +1,20 @@
+# Versus Game LLM
+
+App locale en Rust : des LLM s'affrontent aux échecs et aux dames 10x10.
+
+- `crates/core` (paquet `game-core`) : trait `Game`, moteurs. Nouveau jeu = implémenter
+  `Game` + variante de `GameKind` (et la contrainte `check (kind in …)` en base).
+- `crates/llm` : client OpenRouter, protocole (`PROMPT_VERSION` à incrémenter si le prompt
+  change), orchestrateur, CLI `versus`.
+- `crates/web` : Axum, Askama, HTMX + SSE, sqlx (requêtes à l'exécution), migrations.
+
+Périmètre actuel : 100 % local, pas de Supabase ni de déploiement.
+
+Avant tout commit : `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+(plus `-- --include-ignored` avec `DATABASE_URL` pour le parcours web).
+
+- Pas de `unwrap`/`expect` hors tests (lints du workspace).
+- Aucun test ne doit appeler une API payante.
+- La clé OpenRouter ne sort jamais du serveur et n'est jamais journalisée.
+- Tout texte venant d'un LLM est non fiable : échappé dans le HTML (jamais `|safe`).
+- Réponses et interface en français. Rien hors périmètre ; bugs mineurs dans `TODO.md`.

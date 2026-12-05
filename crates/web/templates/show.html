@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ v.title }}{% endblock %}
+{% block content %}
+<h1>{{ v.title }} : {{ v.white }} (blancs) contre {{ v.black }} (noirs)</h1>
+{% if v.ranked %}<p><span class="tag">classée</span>{% if let Some(twin) = v.twin %} <a href="/games/{{ twin }}">Autre manche de la paire</a>{% endif %}</p>{% endif %}
+<p id="announce" class="visually-hidden" role="status" aria-live="polite"></p>
+<div class="game"{% if v.live && v.running %} hx-ext="sse" sse-connect="/games/{{ v.id }}/events" sse-close="done"{% endif %}>
+  <div id="board-live"{% if v.live && v.running %} hx-get="/games/{{ v.id }}/board" hx-trigger="sse:update"{% endif %}>
+    {% include "board.html" %}
+  </div>
+  <section class="tabs" aria-label="Discussion">
+    <input type="radio" name="tab" id="tab-chat" checked><label for="tab-chat">Chat entre IA</label>
+    <input type="radio" name="tab" id="tab-thoughts"><label for="tab-thoughts">Réflexion stratégique</label>
+    <div id="chat-live"{% if v.live && v.running %} hx-get="/games/{{ v.id }}/chat" hx-trigger="sse:update"{% endif %}>
+      {% include "chat.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

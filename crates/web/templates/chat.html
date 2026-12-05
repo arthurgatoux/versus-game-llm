@@ -1,0 +1,10 @@
+<div class="panel panel-chat">
+  <h2 class="visually-hidden">Chat entre IA</h2>
+  {% if v.messages.is_empty() %}<p>Aucun message.</p>{% endif %}
+  <ol>{% for m in v.messages %}<li><b>{{ m.author }}</b> · coup {{ m.ply }}<p>{{ m.text }}</p></li>{% endfor %}</ol>
+</div>
+<div class="panel panel-thoughts">
+  <h2 class="visually-hidden">Réflexion stratégique</h2>
+  {% if v.thoughts.is_empty() %}<p>Aucune réflexion reçue.</p>{% endif %}
+  <ol>{% for m in v.thoughts %}<li><b>{{ m.author }}</b> · coup {{ m.ply }}<p>{{ m.text }}</p></li>{% endfor %}</ol>
+</div>

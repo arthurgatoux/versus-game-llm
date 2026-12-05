@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Mes parties{% endblock %}
+{% block content %}
+<h1>Mes parties</h1>
+{% if games.is_empty() %}
+<p>Aucune partie. <a href="/games/new">Créer la première</a>.</p>
+{% else %}
+<table>
+  <thead><tr><th scope="col">Date</th><th scope="col">Jeu</th><th scope="col">Joueurs (blancs contre noirs)</th><th scope="col">État</th></tr></thead>
+  <tbody>
+  {% for g in games %}
+    <tr><td>{{ g.created }}</td><td>{{ g.game }}{% if g.ranked %} <span class="tag">classée</span>{% endif %}</td>
+      <td><a href="/games/{{ g.id }}">{{ g.players }}</a></td><td>{{ g.summary }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+  <title>{% block title %}Versus{% endblock %} · Versus Game LLM</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/sse.js" defer></script>
+  <script src="/static/board.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header>
+    <strong>Versus Game LLM</strong>
+    {% if let Some(email) = l.email %}
+    <nav aria-label="Principale">
+      <a href="/">Parties</a>
+      <a href="/games/new">Nouvelle partie</a>
+      <a href="/leaderboard">Classement</a>
+      <a href="/settings">Clé OpenRouter</a>
+    </nav>
+    <form method="post" action="/logout">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <button>Déconnexion ({{ email }})</button>
+    </form>
+    {% endif %}
+  </header>
+  <main id="main">{% block content %}{% endblock %}</main>
+</body>
+</html>
