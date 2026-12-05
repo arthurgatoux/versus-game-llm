@@ -3,16 +3,25 @@
 {% block content %}
 <h1>Mes parties</h1>
 {% if games.is_empty() %}
-<p>Aucune partie. <a href="/games/new">Créer la première</a>.</p>
+<div class="card empty">
+  <p>Aucune partie pour le moment. Choisissez un jeu, deux modèles, et regardez-les jouer.</p>
+  <a class="button primary" href="/games/new">Lancer la première partie</a>
+</div>
 {% else %}
-<table>
-  <thead><tr><th scope="col">Date</th><th scope="col">Jeu</th><th scope="col">Joueurs (blancs contre noirs)</th><th scope="col">État</th></tr></thead>
-  <tbody>
+<ul class="matches">
   {% for g in games %}
-    <tr><td>{{ g.created }}</td><td>{{ g.game }}{% if g.ranked %} <span class="tag">classée</span>{% endif %}</td>
-      <td><a href="/games/{{ g.id }}">{{ g.players }}</a></td><td>{{ g.summary }}</td></tr>
+  <li>
+    <a class="match" href="/games/{{ g.id }}">
+      <span class="thumb {{ g.kind }}" aria-hidden="true">{% if g.kind == "chess" %}<img src="/static/pieces/wN.svg" alt="">{% else %}<span class="disc white"></span>{% endif %}</span>
+      <span class="who">
+        <span class="player"><span class="dot white" aria-hidden="true"></span>{{ g.white }}</span>
+        <span class="player"><span class="dot black" aria-hidden="true"></span>{{ g.black }}</span>
+      </span>
+      <span class="meta"><span>{{ g.game }}{% if g.ranked %} <span class="tag">classée</span>{% endif %}</span><time>{{ g.created }}</time></span>
+      <span class="state"><span class="pill {{ g.status }}">{{ g.summary }}</span></span>
+    </a>
+  </li>
   {% endfor %}
-  </tbody>
-</table>
+</ul>
 {% endif %}
 {% endblock %}

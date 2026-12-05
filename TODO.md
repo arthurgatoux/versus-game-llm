@@ -10,14 +10,13 @@
   défaite annoncée.
 - Le coût d'un appel interrompu (délai, arrêt) est inconnu et non compté ; le plafond de
   dépense peut être dépassé d'un appel.
+- Un schéma refusé par un fournisseur (erreur API) annule la partie ; pas de repli sans
+  schéma.
 - Un modèle à raisonnement long peut épuiser `max_tokens` (8000) : réponse vide, comptée
   comme essai raté.
 - Limite de 4 parties simultanées non atomique.
 - Un coup cliqué juste après un rafraîchissement part sans htmx (sans effet visible), et un
   coup refusé (double envoi, plateau périmé) peut afficher une page d'erreur en texte brut.
-- Le classement ne filtre pas sur `prompt_version` : sans effet tant que seule `v1` existe,
-  à traiter avant de changer le prompt.
-- Pas de `favicon` (404 sans effet).
 - Plateau toujours vu côté blancs.
 - Replay : le chat n'est pas rafraîchi en direct sur une page `?ply=`.
 

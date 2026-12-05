@@ -13,8 +13,20 @@
     const index = focused ?? 0;
     all.forEach((c, i) => (c.tabIndex = i === index ? 0 : -1));
     from = null;
+    scrollToLatest();
     const status = document.getElementById("announce");
     if (status && status.textContent !== board.dataset.announce) status.textContent = board.dataset.announce;
+  }
+
+  // Les listes remplacées par htmx reviennent en haut : on montre le coup courant.
+  function scrollToLatest() {
+    const history = document.querySelector(".history");
+    const current = history?.querySelector("[aria-current]");
+    if (current) history.scrollTop = current.parentElement.offsetTop - history.offsetTop - history.clientHeight / 2;
+  }
+
+  function scrollChat() {
+    for (const panel of document.querySelectorAll(".panel")) panel.scrollTop = panel.scrollHeight;
   }
 
   function mark(square) {
@@ -66,11 +78,15 @@
   });
 
   document.addEventListener("htmx:afterSwap", (event) => {
+    if (event.target.id === "chat-live") return scrollChat();
     if (event.target.id !== "board-live") return;
     const hadFocus = document.activeElement === document.body;
     refresh();
     if (hadFocus && focused !== null) cells(event.target.querySelector(".board"))[focused]?.focus();
   });
 
+  document.addEventListener("change", (event) => event.target.name === "tab" && scrollChat());
+
   refresh();
+  scrollChat();
 })();

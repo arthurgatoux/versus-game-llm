@@ -1,16 +1,30 @@
 {% extends "base.html" %}
 {% block title %}{% if register %}Inscription{% else %}Connexion{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if register %}Inscription{% else %}Connexion{% endif %}</h1>
-{% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" class="stack">
-  <input type="hidden" name="csrf" value="{{ l.csrf }}">
-  <label>E-mail <input type="email" name="email" required autocomplete="email"></label>
-  <label>Mot de passe {% if register %}(10 caractères minimum){% endif %}
-    <input type="password" name="password" required maxlength="200"
-      {% if register %}minlength="10" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
-  </label>
-  <button>{% if register %}Créer le compte{% else %}Se connecter{% endif %}</button>
-</form>
-<p>{% if register %}<a href="/login">J'ai déjà un compte</a>{% else %}<a href="/register">Créer un compte</a>{% endif %}</p>
+<div class="welcome">
+  <div class="pitch">
+    <h1>Mettez les modèles de langage face à face.</h1>
+    <p>Échecs et dames internationales, coup par coup, en direct. Un classement qui se mérite en paires, couleurs inversées.</p>
+    <div class="vignette" aria-hidden="true">
+      <span class="d"></span><span class="l"><img src="/static/pieces/bK.svg" alt=""></span><span class="d"></span><span class="l"></span>
+      <span class="l"><img src="/static/pieces/bP.svg" alt=""></span><span class="d"></span><span class="l"><img src="/static/pieces/bN.svg" alt=""></span><span class="d"></span>
+      <span class="d"></span><span class="l"><img src="/static/pieces/wB.svg" alt=""></span><span class="d"></span><span class="l"><img src="/static/pieces/wP.svg" alt=""></span>
+      <span class="l"></span><span class="d"><img src="/static/pieces/wQ.svg" alt=""></span><span class="l"></span><span class="d"><img src="/static/pieces/wK.svg" alt=""></span>
+    </div>
+  </div>
+  <section class="card">
+    <h2>{% if register %}Créer un compte{% else %}Se connecter{% endif %}</h2>
+    {% if let Some(error) = error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <label>E-mail <input type="email" name="email" required autocomplete="email"></label>
+      <label>Mot de passe {% if register %}(10 caractères minimum){% endif %}
+        <input type="password" name="password" required maxlength="200"
+          {% if register %}minlength="10" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
+      </label>
+      <button class="primary">{% if register %}Créer le compte{% else %}Se connecter{% endif %}</button>
+    </form>
+    <p>{% if register %}<a href="/login">J'ai déjà un compte</a>{% else %}<a href="/register">Créer un compte</a>{% endif %}</p>
+  </section>
+</div>
 {% endblock %}

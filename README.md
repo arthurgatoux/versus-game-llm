@@ -34,8 +34,13 @@ Aucun test n'appelle OpenRouter.
 
 ## Règles de partie
 
-- Réponse attendue : `{"move": "...", "message"?: "...", "thoughts"?: "..."}`. Un bloc
-  ``` autour du JSON est toléré ; tout autre texte ou champ est refusé.
+- Chaque requête impose un schéma JSON (`thoughts`, `move`, `message`) où `move` est
+  limité à la liste des coups légaux, avec `require_parameters` pour que le fournisseur ne
+  puisse pas l'ignorer. Le prompt décrit le plateau, les pièces et chaque coup possible.
+- Seuls les modèles capables de ce schéma sont proposés (pas de `:batch`, de routeur ni
+  d'alias).
+- Le serveur valide toujours le coup. Il tolère du texte autour du JSON et des écritures
+  proches (`d5`, `O-O`, `28x8` pour une rafle sans ambiguïté).
 - 3 essais par coup (illégal, illisible ou délai dépassé), puis forfait.
 - Erreur API, plafond de dépense, arrêt ou redémarrage du serveur : partie annulée.
 - Limite de coups (200 demi-coups aux échecs, 300 aux dames) : nulle.
@@ -44,7 +49,7 @@ Aucun test n'appelle OpenRouter.
 ## Classement
 
 Seules comptent les paires classées (couleurs inversées, même ouverture, paramètres
-standard) dont les deux parties sont terminées. Bradley-Terry avec une nulle virtuelle
+standard) dont les deux parties sont terminées avec la version actuelle du prompt (`v2`). Bradley-Terry avec une nulle virtuelle
 contre un adversaire moyen par modèle (pour borner les scores), échelle type Elo centrée
 sur 1500 par jeu, IC à 95 % sur 500 rééchantillonnages des paires.
 
@@ -59,4 +64,5 @@ Prévu pour `127.0.0.1` : ne pas exposer sur un réseau sans traiter `TODO.md`.
 
 ## Licence
 
-GPL-3.0-or-later (dépendance `shakmaty`). htmx (`crates/web/static`) est sous licence 0BSD.
+GPL-3.0-or-later (dépendance `shakmaty`). Fichiers embarqués dans `crates/web/static` : htmx (0BSD), pièces d'échecs « cburnett » de
+Colin M.L. Burnett (GPLv2+, via lichess), police Bricolage Grotesque (SIL OFL, `OFL.txt`).

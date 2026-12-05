@@ -1,5 +1,19 @@
+use askama::Template;
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Response};
+
+#[derive(Template)]
+#[template(path = "error.html")]
+struct ErrorPage<'a> {
+    message: &'a str,
+}
+
+fn page(status: StatusCode, message: &str) -> Response {
+    match (ErrorPage { message }).render() {
+        Ok(html) => (status, Html(html)).into_response(),
+        Err(_) => (status, message.to_owned()).into_response(),
+    }
+}
 
 #[derive(Debug)]
 pub enum AppError {
@@ -20,12 +34,15 @@ impl<E: Into<anyhow::Error>> From<E> for AppError {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         match self {
-            Self::NotFound => (StatusCode::NOT_FOUND, "Page introuvable").into_response(),
-            Self::BadRequest(m) => (StatusCode::BAD_REQUEST, m).into_response(),
+            Self::NotFound => page(StatusCode::NOT_FOUND, "Cette page n'existe pas."),
+            Self::BadRequest(m) => page(StatusCode::BAD_REQUEST, &m),
             Self::LoginRequired => axum::response::Redirect::to("/login").into_response(),
             Self::Internal(e) => {
                 tracing::error!("{e:#}");
-                (StatusCode::INTERNAL_SERVER_ERROR, "Erreur interne").into_response()
+                page(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Erreur interne du serveur.",
+                )
             }
         }
     }

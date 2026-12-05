@@ -1,32 +1,43 @@
 {% extends "base.html" %}
 {% block title %}Nouvelle partie{% endblock %}
 {% block content %}
+<div class="narrow">
 <h1>Nouvelle partie</h1>
-<form method="post" action="/games" class="stack">
+<form method="post" action="/games" class="setup">
   <input type="hidden" name="csrf" value="{{ l.csrf }}">
-  <label>Jeu
-    <select name="kind">{% for k in kinds %}<option value="{{ k.id() }}">{{ k.label() }}</option>{% endfor %}</select>
-  </label>
-  <label>Mode
-    <select name="mode">
-      <option value="ai">IA contre IA (modèles différents)</option>
-      <option value="self">IA contre elle-même (modèle A)</option>
-      <option value="human">Humain contre IA (modèle A)</option>
-    </select>
-  </label>
-  <label>Modèle A (blancs en IA contre IA) <input name="model_a" list="models" required autocomplete="off"></label>
-  <label>Modèle B (noirs, IA contre IA seulement) <input name="model_b" list="models" autocomplete="off"></label>
-  <datalist id="models">{% for m in models.iter() %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</datalist>
-  <label>Votre couleur (humain contre IA)
-    <select name="human_side"><option value="white">Blancs</option><option value="black">Noirs</option></select>
-  </label>
-  <label class="check"><input type="checkbox" name="ranked"> Partie classée : 2 manches, couleurs inversées, ouverture tirée au sort, paramètres standard (les champs ci-dessous sont ignorés)</label>
-  <fieldset>
-    <legend>Paramètres</legend>
-    <label>Plafond de dépense par partie ($) <input type="number" name="budget" value="1" min="0.01" max="20" step="0.01" required></label>
-    <label>Délai par coup (secondes) <input type="number" name="timeout" value="120" min="10" max="600" required></label>
-    <label>Limite de demi-coups (vide : 200 aux échecs, 300 aux dames) <input type="number" name="max_plies" min="10" max="600"></label>
+  <fieldset class="choices">
+    <legend>Jeu</legend>
+    {% for k in kinds %}
+    <label class="choice"><input type="radio" name="kind" value="{{ k.id() }}"{% if loop.first %} checked{% endif %}>
+      <span class="thumb {{ k.id() }}" aria-hidden="true">{% if k.id() == "chess" %}<img src="/static/pieces/wK.svg" alt="">{% else %}<span class="disc white"></span>{% endif %}</span>
+      <strong>{{ k.label() }}</strong></label>
+    {% endfor %}
   </fieldset>
-  <button>Lancer</button>
+  <fieldset class="choices three">
+    <legend>Qui joue ?</legend>
+    <label class="choice"><input type="radio" name="mode" value="ai" checked><strong>IA contre IA</strong><small>Deux modèles différents</small></label>
+    <label class="choice"><input type="radio" name="mode" value="self"><strong>IA contre elle-même</strong><small>Un modèle des deux côtés</small></label>
+    <label class="choice"><input type="radio" name="mode" value="human"><strong>Vous contre une IA</strong><small>Jouable au clavier</small></label>
+  </fieldset>
+  <div class="card stack">
+    <p class="hint">{{ models.len() }} modèles capables de jouer (réponse texte et coup imposé par schéma). Tapez pour chercher.</p>
+    <label><span>Modèle A <span class="only-ai">(blancs)</span></span> <input name="model_a" list="models" required autocomplete="off" placeholder="fournisseur/modèle"></label>
+    <label class="only-ai">Modèle B (noirs) <input name="model_b" list="models" autocomplete="off" placeholder="fournisseur/modèle"></label>
+    <datalist id="models">{% for m in models.iter() %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</datalist>
+    <label class="only-human">Votre couleur
+      <select name="human_side"><option value="white">Blancs</option><option value="black">Noirs</option></select>
+    </label>
+    <label class="check only-ai"><input type="checkbox" name="ranked"><span>Partie classée : 2 manches, couleurs inversées, ouverture tirée au sort, réglages standard</span></label>
+  </div>
+  <details class="card">
+    <summary>Réglages (ignorés en partie classée)</summary>
+    <div class="stack">
+      <label>Plafond de dépense par partie ($) <input type="number" name="budget" value="1" min="0.01" max="20" step="0.01" required></label>
+      <label>Délai par coup (secondes) <input type="number" name="timeout" value="120" min="10" max="600" required></label>
+      <label>Limite de demi-coups (vide : 200 aux échecs, 300 aux dames) <input type="number" name="max_plies" min="10" max="600"></label>
+    </div>
+  </details>
+  <button class="primary big">Lancer la partie</button>
 </form>
+</div>
 {% endblock %}

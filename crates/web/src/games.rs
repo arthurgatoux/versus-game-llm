@@ -8,7 +8,7 @@ use axum::http::StatusCode;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use futures_util::{Stream, StreamExt, stream};
-use game_core::{Cell, GameKind, Side};
+use game_core::{Board, Cell, GameKind, Side};
 use llm::protocol::PROMPT_VERSION;
 use llm::{Model, Settings};
 use serde::Deserialize;
@@ -108,7 +108,10 @@ async fn attempts(state: &AppState, id: Uuid) -> Result<Vec<AttemptRow>> {
 struct ListItem {
     id: Uuid,
     game: &'static str,
-    players: String,
+    kind: &'static str,
+    white: String,
+    black: String,
+    status: String,
     ranked: bool,
     summary: String,
     created: String,
@@ -135,7 +138,10 @@ pub async fn index(State(state): State<AppState>, user: User) -> Result<Html<Str
             Ok(ListItem {
                 id: g.id,
                 game: g.game_kind()?.label(),
-                players: format!("{} contre {}", g.name(Side::White), g.name(Side::Black)),
+                kind: g.game_kind()?.id(),
+                white: g.name(Side::White).into(),
+                black: g.name(Side::Black).into(),
+                status: g.status.clone(),
                 ranked: g.ranked,
                 summary: g.summary(),
                 created: g.created,
@@ -236,12 +242,8 @@ pub async fn create(
         "human" => (None, Some(a)),
         _ => return Err(bad("Mode inconnu.")),
     };
-    let ranked = form.ranked.is_some();
-    if ranked && form.mode != "ai" {
-        return Err(bad(
-            "Seules les parties entre deux modèles différents sont classées.",
-        ));
-    }
+    // La case est masquée dans les autres modes : elle y est ignorée.
+    let ranked = form.ranked.is_some() && form.mode == "ai";
     let settings = if ranked {
         Settings::standard(kind.default_max_plies())
     } else {
@@ -315,42 +317,114 @@ pub async fn create(
 
 struct HistoryEntry {
     ply: usize,
-    side: &'static str,
     mv: String,
     current: bool,
 }
 
+/// Un numéro de coup et les demi-coups des blancs puis des noirs.
+struct Turn {
+    number: usize,
+    entries: Vec<HistoryEntry>,
+}
+
 struct ChatEntry {
     ply: i32,
+    side: String,
     author: String,
     text: String,
+}
+
+struct Square {
+    cell: Cell,
+    /// Code de l'image d'une pièce d'échecs (« wN »).
+    image: Option<String>,
+    last: bool,
+    rank: Option<String>,
+    file: Option<String>,
+}
+
+struct Plate {
+    side: &'static str,
+    label: &'static str,
+    name: String,
+    tokens: i64,
+    cost: String,
+    failures: usize,
+    active: bool,
+    thinking: bool,
+    winner: bool,
 }
 
 struct View {
     id: Uuid,
     csrf: String,
+    kind: &'static str,
     title: &'static str,
     white: String,
     black: String,
     ranked: bool,
     twin: Option<Uuid>,
+    status: String,
     summary: String,
-    turn: &'static str,
     announce: String,
     running: bool,
     live: bool,
     ply: usize,
     total: usize,
     size: usize,
-    rows: Vec<Vec<Cell>>,
+    rows: Vec<Vec<Square>>,
+    /// Noirs (en haut du plateau) puis blancs.
+    plates: [Plate; 2],
     /// (coup, départ, arrivée), rempli seulement au tour de l'humain.
     choices: Vec<(String, String, String)>,
-    history: Vec<HistoryEntry>,
-    tokens: i64,
+    history: Vec<Turn>,
     cost: String,
+    tokens: i64,
     last_error: Option<String>,
     messages: Vec<ChatEntry>,
     thoughts: Vec<ChatEntry>,
+}
+
+fn squares(kind: GameKind, board: Board, last: Option<&str>) -> Vec<Vec<Square>> {
+    let size = board.size;
+    let ends = last.map(|m| kind.endpoints(m));
+    let cells: Vec<Square> = board
+        .cells
+        .into_iter()
+        .enumerate()
+        .map(|(i, cell)| {
+            let chess = kind == GameKind::Chess;
+            let image = cell.piece.filter(|_| chess).map(|p| {
+                let letter = match p.name {
+                    "pion" => 'P',
+                    "cavalier" => 'N',
+                    "fou" => 'B',
+                    "tour" => 'R',
+                    "dame" => 'Q',
+                    _ => 'K',
+                };
+                let color = if p.side == Side::White { 'w' } else { 'b' };
+                format!("{color}{letter}")
+            });
+            let last = !cell.name.is_empty()
+                && ends.is_some_and(|(from, to)| cell.name == from || cell.name == to);
+            let rank = (chess && i % size == 0).then(|| cell.name[1..].to_owned());
+            let file = (chess && i / size == size - 1).then(|| cell.name[..1].to_owned());
+            Square {
+                cell,
+                image,
+                last,
+                rank,
+                file,
+            }
+        })
+        .collect();
+    let mut cells = cells.into_iter().peekable();
+    std::iter::from_fn(|| {
+        cells.peek()?;
+        Some(cells.by_ref().take(size).collect())
+    })
+    .collect()
 }
 
 async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Result<View> {
@@ -388,36 +462,66 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
             "Noirs"
         }
     };
-    let history = moves
+    let entries: Vec<HistoryEntry> = moves
         .iter()
         .enumerate()
         .map(|(i, mv)| HistoryEntry {
             ply: i + 1,
-            side: side_of(i),
             mv: mv.clone(),
             current: i + 1 == ply,
         })
-        .collect::<Vec<_>>();
+        .collect();
+    let mut entries = entries.into_iter().peekable();
+    let history = (1..)
+        .map_while(|number| {
+            entries.peek()?;
+            Some(Turn {
+                number,
+                entries: entries.by_ref().take(2).collect(),
+            })
+        })
+        .collect();
     let announce = ply.checked_sub(1).map_or_else(String::new, |i| {
         format!("{} jouent {}", side_of(i), moves[i])
     });
+    let plate = |side: Side| {
+        let own = || rows.iter().filter(|a| a.side == side.as_str());
+        let active = row.running() && live && turn == side;
+        Plate {
+            side: side.as_str(),
+            label: side.label(),
+            name: row.name(side).into(),
+            tokens: own().map(|a| a.prompt_tokens + a.completion_tokens).sum(),
+            // Une somme vide de f64 vaut -0.0.
+            cost: format!("{:.5}", own().map(|a| a.cost).sum::<f64>() + 0.0),
+            failures: own().filter(|a| a.error.is_some()).count(),
+            active,
+            thinking: active && row.status == "running" && row.name(side) != HUMAN,
+            winner: row.winner.as_deref() == Some(side.as_str()),
+        }
+    };
+    let plates = [plate(Side::Black), plate(Side::White)];
+    let last = ply.checked_sub(1).map(|i| moves[i].as_str());
+    let size = board.size;
+    let grid = squares(kind, board, last);
     let author = |side: &str| {
         let side = if side == "white" {
             Side::White
         } else {
             Side::Black
         };
-        format!("{} ({})", row.name(side), side.label())
+        row.name(side).to_owned()
     };
     let visible = || {
         rows.iter()
             .filter(|a| usize::try_from(a.ply).is_ok_and(|p| live || p < ply))
     };
-    let entries = |pick: fn(&AttemptRow) -> Option<&String>| {
+    let entries_of = |pick: fn(&AttemptRow) -> Option<&String>| {
         visible()
             .filter_map(|a| {
                 pick(a).map(|text| ChatEntry {
                     ply: a.ply + 1,
+                    side: a.side.clone(),
                     author: author(&a.side),
                     text: text.clone(),
                 })
@@ -437,38 +541,35 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
     Ok(View {
         id,
         csrf: user.csrf.clone(),
+        kind: kind.id(),
         title: kind.label(),
         white: row.name(Side::White).into(),
         black: row.name(Side::Black).into(),
         ranked: row.ranked,
         twin,
+        status: row.status.clone(),
         summary: row.summary(),
-        turn: turn.label(),
         announce,
         running,
         live,
         ply,
         total,
-        size: board.size,
-        rows: board
-            .cells
-            .chunks(board.size)
-            .map(<[Cell]>::to_vec)
-            .collect(),
+        size,
+        rows: grid,
+        plates,
         choices,
         history,
+        cost: format!("{:.5}", rows.iter().map(|a| a.cost).sum::<f64>() + 0.0),
         tokens: rows
             .iter()
             .map(|a| a.prompt_tokens + a.completion_tokens)
             .sum(),
-        // Une somme vide de f64 vaut -0.0.
-        cost: format!("{:.5}", rows.iter().map(|a| a.cost).sum::<f64>() + 0.0),
         last_error: rows
             .last()
             .filter(|_| live && running)
             .and_then(|a| a.error.clone()),
-        messages: entries(|a| a.message.as_ref()),
-        thoughts: entries(|a| a.thoughts.as_ref()),
+        messages: entries_of(|a| a.message.as_ref()),
+        thoughts: entries_of(|a| a.thoughts.as_ref()),
     })
 }
 

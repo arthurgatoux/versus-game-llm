@@ -31,6 +31,9 @@ struct Row {
     model: String,
     score: f64,
     interval: String,
+    bounds: Option<(f64, f64)>,
+    /// Positions en % sur l'échelle commune du tableau : début, largeur, score.
+    bar: Option<[f64; 3]>,
     games: usize,
     provisional: bool,
     illegal: String,
@@ -60,11 +63,13 @@ struct Page {
 
 fn row(model: &str, score: f64, samples: Vec<f64>, side: Side, provisional: bool) -> Row {
     let per = |total: f64, n: f64| if n > 0.0 { total / n } else { 0.0 };
+    let bounds = rating::interval(samples);
     Row {
         model: model.to_owned(),
         score,
-        interval: rating::interval(samples)
-            .map_or_else(String::new, |(l, h)| format!("{l:.0} – {h:.0}")),
+        interval: bounds.map_or_else(String::new, |(l, h)| format!("{l:.0} – {h:.0}")),
+        bounds,
+        bar: None,
         games: side.games,
         provisional,
         illegal: format!(
@@ -83,6 +88,19 @@ struct PerGame {
     scores: Scores,
     samples: Vec<Scores>,
     sides: BTreeMap<String, Side>,
+}
+
+fn place_bars(rows: &mut [Row]) {
+    let bounds = || rows.iter().filter_map(|r| r.bounds);
+    let min = bounds().map(|b| b.0).fold(f64::INFINITY, f64::min);
+    let max = bounds().map(|b| b.1).fold(f64::NEG_INFINITY, f64::max);
+    let span = (max - min).max(1.0);
+    let at = |v: f64| ((v - min) / span * 100.0).clamp(0.0, 100.0);
+    for row in rows {
+        row.bar = row
+            .bounds
+            .map(|(low, high)| [at(low), (at(high) - at(low)).max(1.0), at(row.score)]);
+    }
 }
 
 fn tables(games: &[(GameKind, PerGame)]) -> Vec<Table> {
@@ -150,6 +168,7 @@ fn tables(games: &[(GameKind, PerGame)]) -> Vec<Table> {
     }
     for table in &mut tables {
         table.rows.sort_by(|a, b| b.score.total_cmp(&a.score));
+        place_bars(&mut table.rows);
     }
     tables
 }

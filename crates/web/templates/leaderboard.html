@@ -2,26 +2,37 @@
 {% block title %}Classement{% endblock %}
 {% block content %}
 <h1>Classement</h1>
-<p>Bradley-Terry (échelle type Elo, moyenne 1500 par jeu), calculé sur les paires classées complètes. IC à 95 % par bootstrap sur les paires. « Provisoire » : moins de 20 parties dans un jeu. Global : moyenne des jeux, pour les modèles classés partout.</p>
+<p class="lead">Score Bradley-Terry (échelle type Elo, moyenne 1500 par jeu) sur les paires classées complètes du prompt actuel. La barre montre l'intervalle de confiance à 95 %.</p>
 {% for t in tables %}
+<section class="card standings">
 <h2>{{ t.title }}</h2>
-{% if t.rows.is_empty() %}<p>Aucun modèle classé.</p>{% else %}
+{% if t.rows.is_empty() %}<p class="hint">Aucun modèle classé. Lancez une partie classée pour ouvrir le tableau.</p>{% else %}
 <div class="scroll"><table>
-  <thead><tr><th scope="col">Modèle</th><th scope="col">Score</th><th scope="col">IC 95 %</th><th scope="col">Parties</th><th scope="col">Coups illégaux ou illisibles</th><th scope="col">Latence moyenne</th><th scope="col">Coût moyen par partie</th></tr></thead>
+  <thead><tr><th scope="col">Rang</th><th scope="col">Modèle</th><th scope="col">Score</th><th scope="col">IC 95 %</th><th scope="col">Parties</th><th scope="col">Réponses ratées</th><th scope="col">Latence</th><th scope="col">Coût par partie</th></tr></thead>
   <tbody>{% for r in t.rows %}
-    <tr><th scope="row">{{ r.model }}{% if r.provisional %} <span class="tag">provisoire</span>{% endif %}</th><td>{{ r.score.round() }}</td><td>{{ r.interval }}</td><td>{{ r.games }}</td><td>{{ r.illegal }}</td><td>{{ r.latency }}</td><td>{{ r.cost }}</td></tr>
+    <tr><td class="place">{{ loop.index }}</td>
+      <th scope="row">{{ r.model }}{% if r.provisional %} <span class="tag">provisoire</span>{% endif %}</th>
+      <td class="score">{{ r.score.round() }}</td>
+      <td class="ci">{% if let Some(b) = r.bar %}<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="track" x="0" y="4.5" width="100" height="1"/><rect class="range" x="{{ b[0] }}" y="3" width="{{ b[1] }}" height="4"/><rect class="point" x="{{ b[2] }}" y="0" width="1.2" height="10"/></svg>{% endif %}<small>{{ r.interval }}</small></td>
+      <td>{{ r.games }}</td><td>{{ r.illegal }}</td><td>{{ r.latency }}</td><td>{{ r.cost }}</td></tr>
   {% endfor %}</tbody>
 </table></div>
 {% endif %}
+</section>
 {% endfor %}
+<p class="hint">« Provisoire » : moins de 20 parties dans un jeu. Global : moyenne à poids égal, pour les modèles classés à tous les jeux.</p>
+<section class="card standings">
 <h2>Humain contre IA (hors classement)</h2>
-{% if human.is_empty() %}<p>Aucune partie.</p>{% else %}
-<table><thead><tr><th scope="col">Jeu</th><th scope="col">Modèle</th><th scope="col">Victoires IA</th><th scope="col">Nulles</th><th scope="col">Victoires humaines</th></tr></thead>
-<tbody>{% for r in human %}<tr><td>{{ r.game }}</td><th scope="row">{{ r.model }}</th>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% if human.is_empty() %}<p class="hint">Aucune partie terminée.</p>{% else %}
+<div class="scroll"><table><thead><tr><th scope="col">Jeu</th><th scope="col">Modèle</th><th scope="col">Victoires IA</th><th scope="col">Nulles</th><th scope="col">Victoires humaines</th></tr></thead>
+<tbody>{% for r in human %}<tr><td>{{ r.game }}</td><th scope="row">{{ r.model }}</th>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 {% endif %}
+</section>
+<section class="card standings">
 <h2>IA contre elle-même (hors classement)</h2>
-{% if own.is_empty() %}<p>Aucune partie.</p>{% else %}
-<table><thead><tr><th scope="col">Jeu</th><th scope="col">Modèle</th><th scope="col">Victoires blanches</th><th scope="col">Nulles</th><th scope="col">Victoires noires</th></tr></thead>
-<tbody>{% for r in own %}<tr><td>{{ r.game }}</td><th scope="row">{{ r.model }}</th>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% if own.is_empty() %}<p class="hint">Aucune partie terminée.</p>{% else %}
+<div class="scroll"><table><thead><tr><th scope="col">Jeu</th><th scope="col">Modèle</th><th scope="col">Victoires blanches</th><th scope="col">Nulles</th><th scope="col">Victoires noires</th></tr></thead>
+<tbody>{% for r in own %}<tr><td>{{ r.game }}</td><th scope="row">{{ r.model }}</th>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 {% endif %}
+</section>
 {% endblock %}

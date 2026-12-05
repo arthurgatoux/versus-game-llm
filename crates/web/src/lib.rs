@@ -5,6 +5,7 @@ pub mod crypto;
 mod error;
 mod games;
 mod leaderboard;
+mod pieces;
 mod rating;
 mod runner;
 mod session;
@@ -145,6 +146,8 @@ pub fn app(state: AppState) -> Router {
             asset!("htmx.min.js", "text/javascript"),
         )
         .route("/static/sse.js", asset!("sse.js", "text/javascript"))
+        .route("/static/pieces/{file}", get(pieces::show))
+        .route("/static/display.woff2", get(pieces::font))
         .layer(DefaultBodyLimit::max(64 * 1024))
         .layer(middleware::map_response(security_headers));
     if let Some(limit) = general.finish() {
