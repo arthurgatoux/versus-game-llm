@@ -89,7 +89,7 @@ fn diagram(game: &dyn Game) -> String {
             (GameKind::Chess, "dame") => 'q',
             (GameKind::Chess, _) => 'k',
             (GameKind::Draughts, "dame") => 'd',
-            (GameKind::Draughts, _) => 'o',
+            (GameKind::Draughts | GameKind::Connect4, _) => 'o',
         };
         match p.side {
             Side::White => c.to_ascii_uppercase(),
@@ -123,6 +123,9 @@ fn diagram(game: &dyn Game) -> String {
 /// « e4d5 : pion e4 vers d5, prend pion ».
 fn describe(game: &dyn Game, mv: &str) -> String {
     let board = game.board();
+    if game.kind() == GameKind::Connect4 {
+        return format!("{mv} : jeton dans la colonne {mv}");
+    }
     let (from, to) = game.kind().endpoints(mv);
     let at = |name: &str| board.cells.iter().find(|c| c.name == name)?.piece;
     let piece = at(from).map_or("pièce", |p| p.name);
@@ -141,6 +144,7 @@ fn describe(game: &dyn Game, mv: &str) -> String {
                 text.push_str(&format!(", promotion {promotion}"));
             }
         }
+        GameKind::Connect4 => {}
         GameKind::Draughts => {
             let taken = mv.matches('x').count();
             if taken > 0 {

@@ -6,8 +6,8 @@ use llm::{ChatRequest, Completion, End, LlmClient, LlmError, OpenRouter, Player,
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
-const USAGE: &str = "usage : versus <chess|draughts> --demo\n        \
-                     versus <chess|draughts> <modèle blanc> <modèle noir>  (OPENROUTER_API_KEY)";
+const USAGE: &str = "usage : versus <chess|draughts|connect4> --demo\n        \
+                     versus <chess|draughts|connect4> <modèle blanc> <modèle noir>  (OPENROUTER_API_KEY)";
 
 /// Choisit un coup légal au hasard apparent, à partir du prompt.
 struct Demo;

@@ -1,9 +1,11 @@
 //! Moteurs de jeux. Ajouter un jeu : implémenter [`Game`] et l'inscrire dans [`GameKind`].
 
 mod chess;
+mod connect4;
 mod draughts;
 
 pub use chess::Chess;
+pub use connect4::Connect4;
 pub use draughts::Draughts;
 use serde::{Deserialize, Serialize};
 
@@ -95,15 +97,17 @@ pub trait Game: Send {
 pub enum GameKind {
     Chess,
     Draughts,
+    Connect4,
 }
 
 impl GameKind {
-    pub const ALL: [Self; 2] = [Self::Chess, Self::Draughts];
+    pub const ALL: [Self; 3] = [Self::Chess, Self::Draughts, Self::Connect4];
 
     pub fn id(self) -> &'static str {
         match self {
             Self::Chess => "chess",
             Self::Draughts => "draughts",
+            Self::Connect4 => "connect4",
         }
     }
 
@@ -115,6 +119,7 @@ impl GameKind {
         match self {
             Self::Chess => "Échecs",
             Self::Draughts => "Dames internationales",
+            Self::Connect4 => "Puissance 4",
         }
     }
 
@@ -122,6 +127,7 @@ impl GameKind {
         match self {
             Self::Chess => Box::new(Chess::default()),
             Self::Draughts => Box::new(Draughts::default()),
+            Self::Connect4 => Box::new(Connect4::default()),
         }
     }
 
@@ -134,6 +140,8 @@ impl GameKind {
                 let from = squares.next().unwrap_or("");
                 (from, squares.next_back().unwrap_or(from))
             }
+            // Le coup est une colonne, pas un déplacement entre deux cases.
+            Self::Connect4 => (mv, mv),
         }
     }
 
@@ -149,6 +157,7 @@ impl GameKind {
         match self {
             Self::Chess => 200,
             Self::Draughts => 300,
+            Self::Connect4 => 42,
         }
     }
 
@@ -167,6 +176,13 @@ impl GameKind {
                  obligatoire et doit être majoritaire. Notation : cases séparées par « - » pour \
                  un déplacement, par « x » pour une prise (toutes les cases d'arrêt). Perd celui \
                  qui ne peut plus jouer."
+            }
+            Self::Connect4 => {
+                "Puissance 4 : grille de 7 colonnes (a à g, de gauche à droite) et 6 rangées. \
+                 Les blancs commencent. Chaque coup dépose un jeton dans une colonne non pleine ; \
+                 il tombe sur la case libre la plus basse. Le coup s'écrit par la lettre de la \
+                 colonne. Gagne le premier qui aligne quatre jetons (ligne, colonne ou diagonale). \
+                 Nulle si la grille est pleine."
             }
         }
     }
@@ -193,6 +209,16 @@ impl GameKind {
                 &["32-27", "19-23", "34-30", "14-19"],
                 &["33-28", "18-22", "39-33", "12-18"],
                 &["34-29", "17-21", "40-34", "21-26"],
+            ],
+            Self::Connect4 => &[
+                &["d", "d", "c", "e"],
+                &["d", "c", "d", "e"],
+                &["c", "d", "e", "d"],
+                &["e", "d", "c", "d"],
+                &["d", "e", "d", "c"],
+                &["b", "d", "f", "d"],
+                &["d", "d", "d", "c"],
+                &["c", "c", "d", "e"],
             ],
         }
     }

@@ -22,3 +22,8 @@ Avant tout commit : `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `c
 - La clé OpenRouter ne sort jamais du serveur et n'est jamais journalisée.
 - Tout texte venant d'un LLM est non fiable : échappé dans le HTML (jamais `|safe`).
 - Réponses et interface en français. Rien hors périmètre ; bugs mineurs dans `TODO.md`.
+
+## Skills
+- Code Rust : rust-best-practices
+- Fin de chaque étape : security-review sur le diff
+- Interface : impeccable pour la direction et l'audit, emil-design-eng pour les finitions

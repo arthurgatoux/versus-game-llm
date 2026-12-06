@@ -200,7 +200,7 @@ async fn models(state: &AppState, user: &User) -> Result<Arc<Vec<Model>>> {
 #[template(path = "new.html")]
 struct NewPage {
     l: Layout,
-    kinds: [GameKind; 2],
+    kinds: [GameKind; 3],
     models: Arc<Vec<Model>>,
 }
 
