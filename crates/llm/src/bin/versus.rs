@@ -6,7 +6,7 @@ use llm::{ChatRequest, Completion, End, LlmClient, LlmError, OpenRouter, Player,
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
-const USAGE: &str = "usage : versus <chess|draughts|connect4> --demo\n        \
+const USAGE: &str = "usage : versus <chess|draughts|connect4|kuhn> --demo\n        \
                      versus <chess|draughts|connect4> <modèle blanc> <modèle noir>  (OPENROUTER_API_KEY)";
 
 /// Choisit un coup légal au hasard apparent, à partir du prompt.
@@ -59,6 +59,19 @@ async fn run<C: LlmClient + 'static>(
         }
     });
     let mut game = kind.new_game();
+    // Donnes tirées au hasard (l'horloge suffit pour ce CLI).
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.subsec_nanos() as usize);
+    let mut n = nanos;
+    for mv in kind.random_opening(|k| {
+        n = n / 7 + 3;
+        n % k
+    }) {
+        if game.play(&mv).is_err() {
+            eprintln!("ouverture invalide : {mv}");
+        }
+    }
     let players = [Player::Llm(white), Player::Llm(black)];
     let settings = Settings::standard(kind.default_max_plies());
     let end = llm::play(

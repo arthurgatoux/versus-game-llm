@@ -19,7 +19,7 @@
       {% for s in row %}
       <button type="button" role="gridcell" tabindex="-1" class="square {% if s.cell.dark %}dark{% else %}light{% endif %}{% if s.last %} last{% endif %}" data-sq="{{ s.cell.name }}"
         aria-label="{% if s.cell.name.is_empty() %}case inutilisée{% else %}{{ s.cell.name }}, {% if let Some(p) = s.cell.piece %}{{ p.name }} {{ p.side.label() }}{% else %}vide{% endif %}{% if s.last %}, dernier coup{% endif %}{% endif %}">
-        {%- if let Some(code) = s.image %}<img class="piece" data-piece="{{ code }}" src="/static/pieces/{{ code }}.svg" alt="">{% elif let Some(p) = s.cell.piece %}<span class="disc" data-piece="{{ p.side.as_str() }}-{{ p.name }}" data-side="{{ p.side.as_str() }}"{% if p.name == "dame" %} data-king{% endif %} aria-hidden="true"></span>{% endif -%}
+        {%- if let Some(code) = s.image %}<img class="piece" data-piece="{{ code }}" src="/static/pieces/{{ code }}.svg" alt="">{% elif let Some(p) = s.cell.piece %}{% if p.name == "carte" %}<span class="card" data-side="{{ p.side.as_str() }}" aria-hidden="true">{{ p.glyph }}</span>{% else %}<span class="disc" data-piece="{{ p.side.as_str() }}-{{ p.name }}" data-side="{{ p.side.as_str() }}"{% if p.name == "dame" %} data-king{% endif %} aria-hidden="true"></span>{% endif %}{% endif -%}
         {%- if let Some(r) = s.rank %}<small class="rank" aria-hidden="true">{{ r }}</small>{% endif -%}
         {%- if let Some(f) = s.file %}<small class="file" aria-hidden="true">{{ f }}</small>{% endif -%}
         {%- if v.size == 10 && !s.cell.name.is_empty() %}<small class="number" aria-hidden="true">{{ s.cell.name }}</small>{% endif -%}
@@ -28,6 +28,7 @@
     </div>
     {% endfor %}
   </div>
+  {% if let Some(note) = v.note %}<p class="mt-2 text-sm text-sage tabular-nums">{{ note }}</p>{% endif %}
   {% endif %}
   {% endfor %}
   <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -65,7 +66,7 @@
   {% if v.history.is_empty() %}<p class="py-4 text-sm">Aucun coup joué.</p>{% endif %}
   <ol class="history max-h-60 overflow-y-auto tabular-nums"{% if !(v.live && v.running) %} hx-boost="true" hx-target="#board-live" hx-select="#board-live > *" hx-select-oob="#chat-live" hx-swap="innerHTML show:none" hx-replace-url="true"{% endif %}>
     {% for t in v.history %}
-    <li class="grid grid-cols-[2.5rem_1fr_1fr] items-center gap-2 border-b border-ink/15 py-1"><span class="text-ink/70">{{ t.number }}.</span>{% for h in t.entries %}<a class="justify-self-start" data-key="ply-{{ h.ply }}" href="/games/{{ v.id }}?ply={{ h.ply }}"{% if h.current %} aria-current="step"{% endif %}><span class="sr-only">{% if loop.first %}Blancs{% else %}Noirs{% endif %} </span>{{ h.mv }}</a>{% endfor %}</li>
+    <li class="grid grid-cols-[2.5rem_1fr_1fr] items-center gap-2 border-b border-ink/15 py-1"><span class="text-ink/70">{{ t.number }}.</span>{% for h in t.entries %}<a class="justify-self-start" data-key="ply-{{ h.ply }}" href="/games/{{ v.id }}?ply={{ h.ply }}"{% if h.current %} aria-current="step"{% endif %}><span class="sr-only">{{ h.side }} </span>{{ h.mv }}</a>{% endfor %}</li>
     {% endfor %}
   </ol>
   <p class="pt-3 text-sm text-ink/80 tabular-nums">Partie : {{ v.tokens }} tokens, {{ v.cost }} $</p>

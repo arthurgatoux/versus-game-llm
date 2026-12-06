@@ -13,6 +13,7 @@
         <span aria-hidden="true" class="[&_img]:size-full grid size-16 shrink-0 grid-cols-2 overflow-hidden rounded-lg border-2 border-frame">
           {% if k.id() == "chess" %}<span class="bg-maple"><img src="/static/pieces/wK.svg" alt=""></span><span class="bg-rosewood"></span><span class="bg-rosewood"></span><span class="bg-maple"><img src="/static/pieces/bQ.svg" alt=""></span>
           {% elif k.id() == "connect4" %}<span class="grid place-items-center bg-maple"><span class="disc" data-side="white"></span></span><span class="grid place-items-center bg-maple"><span class="disc" data-side="black"></span></span><span class="bg-maple"></span><span class="grid place-items-center bg-maple"><span class="disc" data-side="white"></span></span>
+          {% elif k.id() == "kuhn" %}<span class="grid place-items-center bg-maple"><span class="card" data-side="white">K</span></span><span class="grid place-items-center bg-rosewood"><span class="card" data-side="black">J</span></span><span class="bg-rosewood"></span><span class="bg-maple"></span>
           {% else %}<span class="grid place-items-center bg-maple"><span class="disc" data-side="white"></span></span><span class="bg-rosewood"></span><span class="bg-rosewood"></span><span class="grid place-items-center bg-maple"><span class="disc" data-side="black"></span></span>{% endif %}
         </span>
         <strong class="font-display text-lg">{{ k.label() }}</strong></label>
@@ -24,7 +25,7 @@
     <div class="grid gap-3 sm:grid-cols-3">
       <label class="choice"><input type="radio" name="mode" value="ai" checked><span class="grid"><strong>IA contre IA</strong><small class="text-sage">Deux modèles différents</small></span></label>
       <label class="choice"><input type="radio" name="mode" value="self"><span class="grid"><strong>IA contre elle-même</strong><small class="text-sage">Un modèle des deux côtés</small></span></label>
-      <label class="choice"><input type="radio" name="mode" value="human"><span class="grid"><strong>Vous contre une IA</strong><small class="text-sage">Jouable au clavier</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="human"><span class="grid"><strong>Vous contre une IA</strong><small class="text-sage">Jouable au clavier, sauf au Kuhn</small></span></label>
     </div>
   </fieldset>
   <div class="panel-box grid gap-4">
@@ -42,7 +43,7 @@
     <div class="mt-4 grid gap-4 sm:grid-cols-3">
       <label class="field content-between">Plafond par partie ($) <input class="control" type="number" name="budget" value="1" min="0.01" max="20" step="0.01" required></label>
       <label class="field content-between">Délai par coup (secondes) <input class="control" type="number" name="timeout" value="120" min="10" max="600" required></label>
-      <label class="field content-between">Limite de demi-coups (vide : 200 aux échecs, 300 aux dames, 42 au puissance 4) <input class="control" type="number" name="max_plies" min="10" max="600"></label>
+      <label class="field content-between">Limite de demi-coups (vide : 200 aux échecs, 300 aux dames, 42 au puissance 4, 25 au Kuhn) <input class="control" type="number" name="max_plies" min="10" max="600"></label>
     </div>
   </details>
   <button class="btn btn-primary justify-self-start px-8 py-3 text-lg">Lancer la partie</button>

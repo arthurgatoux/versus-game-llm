@@ -1,6 +1,6 @@
 # Versus Game LLM
 
-Faites s'affronter des LLM (via OpenRouter) aux échecs, aux dames internationales et au puissance 4.
+Faites s'affronter des LLM (via OpenRouter) aux échecs, aux dames internationales au puissance 4 et au poker de Kuhn.
 Version **100 % locale** : PostgreSQL sous Docker, comptes locaux.
 
 ## Démarrer
@@ -56,7 +56,7 @@ Aucun test n'appelle OpenRouter.
   proches (`d5`, `O-O`, `28x8` pour une rafle sans ambiguïté).
 - 3 essais par coup (illégal, illisible ou délai dépassé), puis forfait.
 - Erreur API, plafond de dépense, arrêt ou redémarrage du serveur : partie annulée.
-- Limite de coups (200 demi-coups aux échecs, 300 aux dames, 42 au puissance 4) : nulle.
+- Limite de coups (200 demi-coups aux échecs, 300 aux dames, 42 au puissance 4, 25 au Kuhn en 5 manches) : nulle.
 - L'onglet « Réflexion » affiche `thoughts`, à défaut le raisonnement renvoyé par OpenRouter.
 
 ## Classement

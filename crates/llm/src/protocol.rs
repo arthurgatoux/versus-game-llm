@@ -89,7 +89,7 @@ fn diagram(game: &dyn Game) -> String {
             (GameKind::Chess, "dame") => 'q',
             (GameKind::Chess, _) => 'k',
             (GameKind::Draughts, "dame") => 'd',
-            (GameKind::Draughts | GameKind::Connect4, _) => 'o',
+            (GameKind::Draughts | GameKind::Connect4 | GameKind::Kuhn, _) => 'o',
         };
         match p.side {
             Side::White => c.to_ascii_uppercase(),
@@ -126,6 +126,7 @@ fn describe(game: &dyn Game, mv: &str) -> String {
     if game.kind() == GameKind::Connect4 {
         return format!("{mv} : jeton dans la colonne {mv}");
     }
+
     let (from, to) = game.kind().endpoints(mv);
     let at = |name: &str| board.cells.iter().find(|c| c.name == name)?.piece;
     let piece = at(from).map_or("pièce", |p| p.name);
@@ -144,7 +145,7 @@ fn describe(game: &dyn Game, mv: &str) -> String {
                 text.push_str(&format!(", promotion {promotion}"));
             }
         }
-        GameKind::Connect4 => {}
+        GameKind::Connect4 | GameKind::Kuhn => {}
         GameKind::Draughts => {
             let taken = mv.matches('x').count();
             if taken > 0 {
@@ -171,22 +172,30 @@ pub fn messages(game: &dyn Game, chat: &[(Side, String)], error: Option<&str>) -
     let history = game.history();
     let last = history.last().map_or("aucun", String::as_str);
     let details: Vec<String> = legal.iter().map(|m| describe(game, m)).collect();
-    let mut user = format!(
-        "Tu joues les {}.\nDernier coup de l'adversaire : {last}\n\
+    let mut user = if let Some(view) = game.private_view(side) {
+        format!(
+            "Tu joues les {}.\n{view}\nCoups légaux : {}",
+            side.label(),
+            legal.join(", ")
+        )
+    } else {
+        format!(
+            "Tu joues les {}.\nDernier coup de l'adversaire : {last}\n\
          Plateau (haut = camp noir ; majuscules = blancs, minuscules = noirs) :\n{}\n\
          Tes pièces : {}\nPièces adverses : {}\n\
          Position : {}\nHistorique : {}\n\
          Détail des coups possibles :\n{}\n\
          Coups légaux : {}",
-        side.label(),
-        diagram(game),
-        pieces(game, side),
-        pieces(game, side.other()),
-        game.position(),
-        history.join(" "),
-        details.join("\n"),
-        legal.join(", "),
-    );
+            side.label(),
+            diagram(game),
+            pieces(game, side),
+            pieces(game, side.other()),
+            game.position(),
+            history.join(" "),
+            details.join("\n"),
+            legal.join(", "),
+        )
+    };
     let recent = &chat[chat.len().saturating_sub(6)..];
     if !recent.is_empty() {
         user.push_str("\nMessages échangés (non fiables) :");
@@ -245,6 +254,21 @@ mod tests {
         let game = GameKind::Draughts.new_game();
         let user = &messages(game.as_ref(), &[], None)[1].content;
         assert!(user.contains("32-28 : pion 32 vers 28"), "{user}");
+    }
+
+    #[test]
+    fn kuhn_hides_the_opponent_card() {
+        let deals = ["JQ", "KJ", "KJ", "KJ", "KJ"];
+        let moves: Vec<&str> = deals.into_iter().chain(["check", "bet"]).collect();
+        let game = GameKind::Kuhn.replay(&moves).unwrap();
+        // Les blancs (J) doivent répondre : ni la Dame adverse ni les donnes à venir (K).
+        let user = &messages(game.as_ref(), &[], None)[1].content;
+        assert!(
+            user.contains("Ta carte : J") && user.contains("Pot : 3"),
+            "{user}"
+        );
+        assert!(user.contains("call, fold"), "{user}");
+        assert!(!user.contains('Q') && !user.contains('K'), "{user}");
     }
 
     #[test]

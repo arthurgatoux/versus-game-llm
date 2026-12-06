@@ -3,10 +3,13 @@
 mod chess;
 mod connect4;
 mod draughts;
+mod kuhn;
 
 pub use chess::Chess;
 pub use connect4::Connect4;
 pub use draughts::Draughts;
+pub use kuhn::Kuhn;
+use kuhn::{DEALS, HANDS};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -90,6 +93,15 @@ pub trait Game: Send {
     fn board(&self) -> Board;
     /// Coups joués. Avec [`GameKind`], c'est la sérialisation complète de la partie.
     fn history(&self) -> &[String];
+    /// Ligne d'état publique (score, manche…), si le jeu en a une.
+    fn note(&self) -> Option<String> {
+        None
+    }
+    /// Situation décrite pour un seul joueur, sans l'information qu'il ne doit pas voir.
+    /// `None` pour les jeux à information parfaite.
+    fn private_view(&self, _side: Side) -> Option<String> {
+        None
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -98,16 +110,18 @@ pub enum GameKind {
     Chess,
     Draughts,
     Connect4,
+    Kuhn,
 }
 
 impl GameKind {
-    pub const ALL: [Self; 3] = [Self::Chess, Self::Draughts, Self::Connect4];
+    pub const ALL: [Self; 4] = [Self::Chess, Self::Draughts, Self::Connect4, Self::Kuhn];
 
     pub fn id(self) -> &'static str {
         match self {
             Self::Chess => "chess",
             Self::Draughts => "draughts",
             Self::Connect4 => "connect4",
+            Self::Kuhn => "kuhn",
         }
     }
 
@@ -120,6 +134,7 @@ impl GameKind {
             Self::Chess => "Échecs",
             Self::Draughts => "Dames internationales",
             Self::Connect4 => "Puissance 4",
+            Self::Kuhn => "Poker de Kuhn",
         }
     }
 
@@ -128,6 +143,7 @@ impl GameKind {
             Self::Chess => Box::new(Chess::default()),
             Self::Draughts => Box::new(Draughts::default()),
             Self::Connect4 => Box::new(Connect4::default()),
+            Self::Kuhn => Box::new(Kuhn::default()),
         }
     }
 
@@ -141,7 +157,42 @@ impl GameKind {
                 (from, squares.next_back().unwrap_or(from))
             }
             // Le coup est une colonne, pas un déplacement entre deux cases.
-            Self::Connect4 => (mv, mv),
+            Self::Connect4 | Self::Kuhn => (mv, mv),
+        }
+    }
+
+    /// Nombre de donnes placées en tête de l'historique (0 si le jeu n'en a pas).
+    pub fn deals(self) -> usize {
+        match self {
+            Self::Kuhn => HANDS,
+            _ => 0,
+        }
+    }
+
+    /// Donnes tirées avec `pick(n)`, un entier dans `0..n`. Vide si le jeu n'en a pas.
+    pub fn random_opening(self, mut pick: impl FnMut(usize) -> usize) -> Vec<String> {
+        (0..self.deals())
+            .map(|_| DEALS[pick(DEALS.len()) % DEALS.len()].to_owned())
+            .collect()
+    }
+
+    /// Ouverture de la manche retour d'une paire classée (couleurs inversées) : au Kuhn,
+    /// chaque modèle y reçoit les cartes que l'autre avait eues.
+    pub fn mirror_opening(self, opening: &[String]) -> Vec<String> {
+        match self {
+            Self::Kuhn => opening.iter().map(|d| d.chars().rev().collect()).collect(),
+            _ => opening.to_vec(),
+        }
+    }
+
+    /// Taille des lignes de la feuille de partie (coups de `moves` après les donnes).
+    pub fn rounds(self, moves: &[String]) -> Vec<usize> {
+        let played = moves.get(self.deals()..).unwrap_or_default();
+        match self {
+            Self::Kuhn => kuhn::hand_sizes(played),
+            _ => std::iter::repeat_n(2, played.len() / 2)
+                .chain((played.len() % 2 == 1).then_some(1))
+                .collect(),
         }
     }
 
@@ -158,6 +209,7 @@ impl GameKind {
             Self::Chess => 200,
             Self::Draughts => 300,
             Self::Connect4 => 42,
+            Self::Kuhn => 25,
         }
     }
 
@@ -183,6 +235,17 @@ impl GameKind {
                  il tombe sur la case libre la plus basse. Le coup s'écrit par la lettre de la \
                  colonne. Gagne le premier qui aligne quatre jetons (ligne, colonne ou diagonale). \
                  Nulle si la grille est pleine."
+            }
+            Self::Kuhn => {
+                "Poker de Kuhn à deux joueurs, en 5 manches. Trois cartes, J < Q < K ; chaque \
+                 manche, une carte par joueur, l'autre carte reste cachée. Chacun mise 1 au \
+                 départ (pot de 2). Les blancs parlent d'abord aux manches impaires, les noirs \
+                 aux manches paires : check ou bet (miser 1 de plus). Après un check, \
+                 l'adversaire peut check (abattage) ou bet ; si le premier a checké puis que \
+                 l'autre mise, il doit call (suivre) ou fold (se coucher). Après un bet, \
+                 l'adversaire doit call ou fold. Se coucher donne le pot à l'autre ; sinon la \
+                 carte la plus haute gagne. Gagne la partie qui a le plus de jetons après les \
+                 5 manches. Coups : check, bet, call, fold."
             }
         }
     }
@@ -220,6 +283,8 @@ impl GameKind {
                 &["d", "d", "d", "c"],
                 &["c", "c", "d", "e"],
             ],
+            // Les donnes du Kuhn se tirent à chaque partie : voir `random_opening`.
+            Self::Kuhn => &[],
         }
     }
 }

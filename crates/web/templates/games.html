@@ -14,7 +14,7 @@
   <li>
     <a href="/games/{{ g.id }}" class="group grid h-full content-start gap-3 rounded-xl text-ivory no-underline">
       <span class="mini transition duration-300 ease-glide group-hover:-translate-y-1 group-hover:shadow-2xl group-hover:shadow-felt-950 motion-reduce:transform-none" data-size="{{ g.size }}" aria-hidden="true">
-        {%- for row in g.rows %}{% for s in row %}<span{% if s.cell.dark %} data-dark{% endif %}>{% if let Some(code) = s.image %}<img src="/static/pieces/{{ code }}.svg" alt="" loading="lazy">{% elif let Some(p) = s.cell.piece %}<span class="disc" data-side="{{ p.side.as_str() }}"{% if p.name == "dame" %} data-king{% endif %}></span>{% endif %}</span>{% endfor %}{% endfor -%}
+        {%- for row in g.rows %}{% for s in row %}<span{% if s.cell.dark %} data-dark{% endif %}>{% if let Some(code) = s.image %}<img src="/static/pieces/{{ code }}.svg" alt="" loading="lazy">{% elif let Some(p) = s.cell.piece %}{% if p.name == "carte" %}<span class="card" data-side="{{ p.side.as_str() }}">{{ p.glyph }}</span>{% else %}<span class="disc" data-side="{{ p.side.as_str() }}"{% if p.name == "dame" %} data-king{% endif %}></span>{% endif %}{% endif %}</span>{% endfor %}{% endfor -%}
       </span>
       <span class="grid gap-1">
         <span class="flex items-center gap-2 font-display text-base font-bold break-all"><span class="dot" data-side="white" aria-hidden="true"></span>{{ g.white }}</span>

@@ -200,7 +200,7 @@ async fn models(state: &AppState, user: &User) -> Result<Arc<Vec<Model>>> {
 #[template(path = "new.html")]
 struct NewPage {
     l: Layout,
-    kinds: [GameKind; 3],
+    kinds: [GameKind; 4],
     models: Arc<Vec<Model>>,
 }
 
@@ -259,6 +259,10 @@ pub async fn create(
         "human" => (None, Some(a)),
         _ => return Err(bad("Mode inconnu.")),
     };
+    if kind == GameKind::Kuhn && form.mode == "human" {
+        // La feuille de partie montre les deux cartes : elle trahirait l'adversaire.
+        return Err(bad("Le poker de Kuhn se joue entre IA seulement."));
+    }
     // La case est masquée dans les autres modes : elle y est ignorée.
     let ranked = form.ranked.is_some() && form.mode == "ai";
     let settings = if ranked {
@@ -290,7 +294,9 @@ pub async fn create(
     let client = auth::client_for(&state, user.id).await?;
 
     let openings = kind.openings();
-    let (opening_id, opening): (Option<i32>, Vec<String>) = if ranked {
+    let (opening_id, opening): (Option<i32>, Vec<String>) = if kind.deals() > 0 {
+        (None, kind.random_opening(|n| rand::random_range(0..n)))
+    } else if ranked {
         let i = rand::random_range(0..openings.len());
         let moves = openings[i].iter().map(|s| (*s).to_owned()).collect();
         (i32::try_from(i).ok(), moves)
@@ -298,13 +304,13 @@ pub async fn create(
         (None, Vec::new())
     };
     let pair = ranked.then(Uuid::new_v4);
-    let mut legs = vec![(white.clone(), black.clone())];
+    let mut legs = vec![(white.clone(), black.clone(), opening.clone())];
     if ranked {
-        legs.push((black, white));
+        legs.push((black, white, kind.mirror_opening(&opening)));
     }
     let mut ids = Vec::new();
     let mut tx = state.db.begin().await?;
-    for (white, black) in legs {
+    for (white, black, opening) in legs {
         let id = Uuid::new_v4();
         sqlx::query(
             "insert into games (id, user_id, kind, white, black, ranked, pair_id, opening_id, \
@@ -319,7 +325,7 @@ pub async fn create(
         .bind(ranked)
         .bind(pair)
         .bind(opening_id)
-        .bind(&opening)
+        .bind(opening)
         .bind(PROMPT_VERSION)
         .bind(Json(&settings))
         .execute(&mut *tx)
@@ -334,6 +340,7 @@ pub async fn create(
 
 struct HistoryEntry {
     ply: usize,
+    side: &'static str,
     mv: String,
     current: bool,
 }
@@ -391,6 +398,8 @@ struct View {
     live: bool,
     ply: usize,
     total: usize,
+    /// Score ou manche en cours, pour les jeux qui en ont.
+    note: Option<String>,
     size: usize,
     rows: Vec<Vec<Square>>,
     /// Noirs (en haut du plateau) puis blancs.
@@ -454,7 +463,9 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
     let mut moves = row.opening_moves.clone();
     moves.extend(rows.iter().filter_map(|a| a.mv.clone()));
     let total = moves.len();
-    let ply = at.map_or(total, |p| p.min(total));
+    // Les donnes (Kuhn) ne sont pas des coups : le replay et la feuille de partie les ignorent.
+    let dealt = kind.deals();
+    let ply = at.map_or(total, |p| (p + dealt).min(total));
     let game = kind.replay(&moves[..ply])?;
     let board = game.board();
     let turn = game.turn();
@@ -474,36 +485,54 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
     } else {
         Vec::new()
     };
-    // Les blancs commencent dans les deux jeux : la parité du demi-coup donne le camp.
-    let side_of = |i: usize| {
-        if i.is_multiple_of(2) {
-            "Blancs"
-        } else {
-            "Noirs"
-        }
+    // Camp de chaque coup : la parité suffit, sauf au Kuhn où le premier à parler alterne.
+    let sides: Vec<Side> = if dealt > 0 {
+        let mut replay = kind.new_game();
+        moves
+            .iter()
+            .map(|mv| {
+                let side = replay.turn();
+                // Le rejeu complet a déjà réussi plus haut : une erreur n'arrive pas.
+                let _ = replay.play(mv);
+                side
+            })
+            .collect()
+    } else {
+        (0..moves.len())
+            .map(|i| {
+                if i.is_multiple_of(2) {
+                    Side::White
+                } else {
+                    Side::Black
+                }
+            })
+            .collect()
     };
-    let entries: Vec<HistoryEntry> = moves
+    let mut entries = moves
         .iter()
         .enumerate()
+        .skip(dealt)
         .map(|(i, mv)| HistoryEntry {
-            ply: i + 1,
+            ply: i + 1 - dealt,
+            side: sides[i].label(),
             mv: mv.clone(),
             current: i + 1 == ply,
+        });
+    let history = kind
+        .rounds(&moves)
+        .into_iter()
+        .enumerate()
+        .map(|(i, size)| Turn {
+            number: i + 1,
+            entries: entries.by_ref().take(size).collect(),
         })
         .collect();
-    let mut entries = entries.into_iter().peekable();
-    let history = (1..)
-        .map_while(|number| {
-            entries.peek()?;
-            Some(Turn {
-                number,
-                entries: entries.by_ref().take(2).collect(),
-            })
-        })
-        .collect();
-    let announce = ply.checked_sub(1).map_or_else(String::new, |i| {
-        format!("{} jouent {}", side_of(i), moves[i])
-    });
+    let announce = ply
+        .checked_sub(1)
+        .filter(|i| *i >= dealt)
+        .map_or_else(String::new, |i| {
+            format!("{} jouent {}", sides[i].label(), moves[i])
+        });
     let plate = |side: Side| {
         let own = || rows.iter().filter(|a| a.side == side.as_str());
         let active = row.running() && live && turn == side;
@@ -574,8 +603,9 @@ async fn view(state: &AppState, user: &User, id: Uuid, at: Option<usize>) -> Res
         last: last.cloned().unwrap_or_default(),
         running,
         live,
-        ply,
-        total,
+        ply: ply - dealt,
+        total: total - dealt,
+        note: game.note(),
         size,
         rows: grid,
         plates,
